@@ -32,6 +32,8 @@ export const TASK_TYPES = [
   'OTHER',
 ] as const;
 export const TASK_STATUSES = ['TODO', 'IN_PROGRESS', 'DONE', 'CANCELLED'] as const;
+export const BUDGET_RECOMMENDATION_STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'] as const;
+export const BUDGET_ADJUSTMENT_STATUSES = ['PENDING', 'QUEUED', 'DISPATCHED', 'FAILED'] as const;
 
 export type UserRole = (typeof USER_ROLES)[number];
 export type RecommendationType = (typeof RECOMMENDATION_TYPES)[number];
@@ -39,6 +41,8 @@ export type RecommendationStatus = (typeof RECOMMENDATION_STATUSES)[number];
 export type RecommendationPriority = (typeof RECOMMENDATION_PRIORITIES)[number];
 export type TaskType = (typeof TASK_TYPES)[number];
 export type TaskStatus = (typeof TASK_STATUSES)[number];
+export type BudgetRecommendationStatus = (typeof BUDGET_RECOMMENDATION_STATUSES)[number];
+export type BudgetAdjustmentStatus = (typeof BUDGET_ADJUSTMENT_STATUSES)[number];
 
 export const userRoleEnum = pgEnum('user_role', USER_ROLES);
 export const recommendationTypeEnum = pgEnum('recommendation_type', RECOMMENDATION_TYPES);
@@ -46,6 +50,11 @@ export const recommendationStatusEnum = pgEnum('recommendation_status', RECOMMEN
 export const recommendationPriorityEnum = pgEnum('recommendation_priority', RECOMMENDATION_PRIORITIES);
 export const taskTypeEnum = pgEnum('task_type', TASK_TYPES);
 export const taskStatusEnum = pgEnum('task_status', TASK_STATUSES);
+export const budgetRecommendationStatusEnum = pgEnum(
+  'budget_recommendation_status',
+  BUDGET_RECOMMENDATION_STATUSES,
+);
+export const budgetAdjustmentStatusEnum = pgEnum('budget_adjustment_status', BUDGET_ADJUSTMENT_STATUSES);
 
 const id = () =>
   varchar('id', { length: 36 })
@@ -261,3 +270,46 @@ export const appSettings = pgTable('app_settings', {
   updatedBy: varchar('updated_by', { length: 36 }),
   updatedAt: updatedAt(),
 });
+
+/** Platform-level AI budget shift suggestions (feature 001 V1). */
+export const budgetRecommendations = pgTable(
+  'budget_recommendations',
+  {
+    id: id(),
+    platform: varchar('platform', { length: 50 }).notNull(),
+    status: budgetRecommendationStatusEnum('status').notNull().default('PENDING'),
+    rationale: text('rationale').notNull(),
+    suggestedDelta: doublePrecision('suggested_delta').notNull(),
+    confidence: doublePrecision('confidence'),
+    campaignId: varchar('campaign_id', { length: 36 }).references(() => campaigns.id),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('budget_recommendations_status_idx').on(t.status),
+    index('budget_recommendations_platform_idx').on(t.platform),
+  ],
+);
+
+/** Lifecycle of an approved budget shift (mock-dispatched in V1). */
+export const budgetAdjustments = pgTable(
+  'budget_adjustments',
+  {
+    id: id(),
+    recommendationId: varchar('recommendation_id', { length: 36 })
+      .notNull()
+      .references(() => budgetRecommendations.id),
+    status: budgetAdjustmentStatusEnum('status').notNull().default('PENDING'),
+    autoApproved: boolean('auto_approved').notNull().default(false),
+    actualDelta: doublePrecision('actual_delta').notNull(),
+    approvedBy: varchar('approved_by', { length: 36 }).references(() => users.id),
+    dispatchedAt: timestamp('dispatched_at', { withTimezone: true }),
+    failureReason: text('failure_reason'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('budget_adjustments_created_idx').on(t.createdAt),
+    index('budget_adjustments_recommendation_idx').on(t.recommendationId),
+  ],
+);
