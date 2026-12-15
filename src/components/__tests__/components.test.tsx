@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DollarSign } from 'lucide-react';
 import { ActionItemCard } from '@/components/dashboard/ActionItemCard';
@@ -14,11 +14,15 @@ import { Sidebar, navItems } from '@/components/layout/Sidebar';
 import { PageLoading } from '@/components/common/PageLoading';
 
 const nav = vi.hoisted(() => ({ pathname: '/dashboard' }));
-vi.mock('@clerk/nextjs', () => ({
-  UserButton: () => <div data-testid="user-button" />,
-  useUser: () => ({ user: { primaryEmailAddress: { emailAddress: 'me@omniads.io' } } }),
+const h = vi.hoisted(() => ({ post: vi.fn().mockResolvedValue({}), replace: vi.fn(), refresh: vi.fn(), role: 'ADMIN' }));
+vi.mock('@/lib/use-current-user', () => ({
+  useCurrentUser: () => ({ userId: 'u', email: 'me@omniads.io', role: h.role }),
 }));
-vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname, useRouter: () => ({ replace: vi.fn() }) }));
+vi.mock('@/lib/api-client', () => ({ default: { post: h.post, get: vi.fn() } }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => nav.pathname,
+  useRouter: () => ({ replace: h.replace, refresh: h.refresh }),
+}));
 
 describe('ActionItemCard', () => {
   it('renders a known type and archives', async () => {
@@ -63,9 +67,9 @@ describe('CampaignTable', () => {
         ]}
       />,
     );
-    expect(screen.getByText('4.00x')).toHaveClass('text-green-600');
-    expect(screen.getByText('2.00x')).toHaveClass('text-yellow-600');
-    expect(screen.getByText('0.50x')).toHaveClass('text-red-600');
+    expect(screen.getByText('4.00x')).toHaveClass('text-primary');
+    expect(screen.getByText('2.00x')).toHaveClass('text-muted-foreground');
+    expect(screen.getByText('0.50x')).toHaveClass('text-signal');
   });
 });
 
@@ -82,9 +86,9 @@ describe('PlatformSummary', () => {
     );
     expect(screen.getByText('Google Ads')).toBeInTheDocument();
     expect(screen.getByText('4 campaigns')).toBeInTheDocument();
-    expect(screen.getByText('3.50x')).toHaveClass('text-green-600');
-    expect(screen.getByText('2.00x')).toHaveClass('text-yellow-600');
-    expect(screen.getByText('0.50x')).toHaveClass('text-red-600');
+    expect(screen.getByText('3.50x')).toHaveClass('text-primary');
+    expect(screen.getByText('2.00x')).toHaveClass('text-muted-foreground');
+    expect(screen.getByText('0.50x')).toHaveClass('text-signal');
   });
 });
 
@@ -122,13 +126,28 @@ describe('layout', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('Navbar shows the Clerk user and opens the menu', async () => {
+  it('Navbar shows the account menu, signs out and opens the mobile menu', async () => {
     const onMenuClick = vi.fn();
     render(<Navbar onMenuClick={onMenuClick} />);
-    expect(screen.getByText('me@omniads.io')).toBeInTheDocument();
-    expect(screen.getByTestId('user-button')).toBeInTheDocument();
+    expect(screen.getByText('Admin')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     expect(onMenuClick).toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Account menu' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /sign out/i }));
+    expect(h.post).toHaveBeenCalledWith('/api/v1/auth/logout');
+    await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/login'));
+  });
+
+  it('Navbar hides the admin badge for regular users and survives a failed logout', async () => {
+    h.role = 'USER';
+    h.post.mockRejectedValueOnce(new Error('offline'));
+    render(<Navbar />);
+    expect(screen.queryByText('Admin')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Account menu' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /sign out/i }));
+    await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/login'));
+    h.role = 'ADMIN';
   });
 
   it('Layout wires the menu button to the sidebar', async () => {

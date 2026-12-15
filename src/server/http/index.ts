@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { ZodError, type ZodType } from 'zod';
-import { getAuthUser, type AuthUser } from '@/server/auth';
+import { getSessionUser, SESSION_COOKIE, type AuthUser } from '@/server/auth';
 import { getDb, type Db } from '@/server/db';
 
 /** Error carrying an HTTP status; rendered as `{ "detail": message }` (FastAPI-compatible). */
@@ -78,7 +78,12 @@ export function route<P extends Record<string, string>>(
   return async (req: NextRequest, ctx: RouteCtx<P>): Promise<Response> => {
     try {
       const db = await getDb();
-      const user = auth === 'public' ? null : await getAuthUser(db);
+      // Cookie auth: reject cross-site writes (SameSite=Lax already blocks most; this covers the rest).
+      const origin = req.headers.get('origin');
+      if (origin && req.method !== 'GET' && req.method !== 'HEAD' && new URL(origin).host !== req.headers.get('host')) {
+        throw new HttpError(403, 'Cross-origin request blocked');
+      }
+      const user = auth === 'public' ? null : await getSessionUser(db, req.cookies.get(SESSION_COOKIE)?.value);
       if (auth !== 'public') {
         if (!user) throw new HttpError(401, 'Not authenticated');
         if (auth === 'admin' && user.role !== 'ADMIN') throw new HttpError(403, 'Admin role required');

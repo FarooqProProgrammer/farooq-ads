@@ -57,13 +57,25 @@ describe('apiClient', () => {
     await expect(apiClient.get('/api/z')).rejects.toBeInstanceOf(ApiError);
   });
 
-  it('sends the user to sign-in on 401', async () => {
+  it('signs out and sends the user to /login on a 401 from a data endpoint', async () => {
     const hrefSet = vi.fn();
     const original = window.location;
     Object.defineProperty(window, 'location', { configurable: true, value: { set href(v: string) { hrefSet(v); } } });
     reply(401, { detail: 'Not authenticated' });
-    await expect(apiClient.get('/api/me')).rejects.toMatchObject({ status: 401 });
-    expect(hrefSet).toHaveBeenCalledWith('/sign-in');
+    reply(200, { ok: true }); // logout call
+    await expect(apiClient.get('/api/v1/dashboard/kpis')).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/auth/logout');
+    expect(hrefSet).toHaveBeenCalledWith('/login');
+    Object.defineProperty(window, 'location', { configurable: true, value: original });
+  });
+
+  it('does not redirect when the auth endpoints themselves answer 401 (bad credentials)', async () => {
+    const hrefSet = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, 'location', { configurable: true, value: { set href(v: string) { hrefSet(v); } } });
+    reply(401, { detail: 'Invalid email or password' });
+    await expect(apiClient.post('/api/v1/auth/login', {})).rejects.toThrow('Invalid email or password');
+    expect(hrefSet).not.toHaveBeenCalled();
     Object.defineProperty(window, 'location', { configurable: true, value: original });
   });
 });

@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { CheckCircle2 } from 'lucide-react';
+import { EmptyState } from '@/components/common/EmptyState';
+import { PageHeader } from '@/components/common/PageHeader';
 import { PageLoading } from '@/components/common/PageLoading';
 import { ActionItemCard } from '@/components/dashboard/ActionItemCard';
 import apiClient from '@/lib/api-client';
@@ -35,21 +38,30 @@ export default function RecommendationsPage() {
   if (loading) return <PageLoading label="Loading recommendations..." />;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Action Items</h1>
-        <p className="text-muted-foreground">AI-generated recommendations to optimize your advertising performance</p>
-      </div>
+    <>
+      <PageHeader
+        eyebrow="Act"
+        title="Action Items"
+        description="AI-generated recommendations to optimize your advertising performance."
+        actions={
+          recommendations.length > 0 ? (
+            <p className="num text-sm text-muted-foreground">{recommendations.length} open</p>
+          ) : undefined
+        }
+      />
 
       {recommendations.length === 0 ? (
-        <div className="py-12 text-center text-muted-foreground">
-          No new action items. All campaigns are performing well!
-        </div>
+        <EmptyState
+          icon={CheckCircle2}
+          title="Nothing needs your attention"
+          description="No new action items. All campaigns are performing well!"
+        />
       ) : (
-        <div className="grid gap-4">
-          {recommendations.map((rec) => (
+        <div className="grid gap-4 md:grid-cols-2">
+          {recommendations.map((rec, i) => (
             <ActionItemCard
               key={rec.id}
+              index={i}
               type={rec.type}
               title={rec.title}
               description={rec.description}
@@ -58,6 +70,6 @@ export default function RecommendationsPage() {
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }

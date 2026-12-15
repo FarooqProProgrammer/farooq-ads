@@ -1,6 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { MessageCircle } from 'lucide-react';
+import { EmptyState } from '@/components/common/EmptyState';
+import { PageHeader } from '@/components/common/PageHeader';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { PageLoading } from '@/components/common/PageLoading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,7 +12,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import apiClient from '@/lib/api-client';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@clerk/nextjs';
+import { useCurrentUser } from '@/lib/use-current-user';
 
 interface WhatsAppSubscription {
   optedIn: boolean;
@@ -24,7 +28,7 @@ interface WhatsAppMessage {
 }
 
 export default function WhatsAppPage() {
-  const { userId } = useAuth();
+  const userId = useCurrentUser()?.userId;
   const [subscription, setSubscription] = useState<WhatsAppSubscription | null>(null);
   const [conversations, setConversations] = useState<WhatsAppMessage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,81 +84,85 @@ export default function WhatsAppPage() {
   if (loading) return <PageLoading />;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">WhatsApp Command Center</h1>
-        <p className="text-muted-foreground">Receive actionable insights and control your campaigns via WhatsApp</p>
-      </div>
+    <>
+      <PageHeader eyebrow="Automate" title="WhatsApp Command Center" description="Receive actionable insights and control your campaigns via WhatsApp." />
 
       {notice && (
-        <div role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">
-          {notice}
-        </div>
+        <Alert role="status">
+          <AlertDescription>{notice}</AlertDescription>
+        </Alert>
       )}
 
-      <div className="grid gap-6">
-        <Card className="p-6">
-          <h2 className="mb-4 text-xl font-semibold">Subscription Status</h2>
-          {subscription?.optedIn ? (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <Badge className="bg-green-100 text-green-800">Active</Badge>
-                <span className="text-sm">{subscription.phoneNumber}</span>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" onClick={sendTestDigest}>
-                  Send Test Digest
-                </Button>
-                <Button size="sm" variant="outline" onClick={unsubscribe}>
-                  Unsubscribe
-                </Button>
-              </div>
+      <Card className="rise p-6">
+        <h2 className="display text-xl font-medium">Subscription Status</h2>
+        {subscription?.optedIn ? (
+          <div className="mt-4 space-y-4">
+            <div className="flex items-center gap-3">
+              <Badge className="rounded-sm">Active</Badge>
+              <span className="num text-sm">{subscription.phoneNumber}</span>
             </div>
-          ) : (
-            <div className="space-y-4">
-              <p className="text-muted-foreground">Subscribe to receive daily digests and quick action buttons via WhatsApp</p>
-              <div className="flex gap-2">
-                <Input
-                  type="tel"
-                  placeholder="+1234567890"
-                  className="max-w-xs"
-                  aria-label="Phone number"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                />
-                <Button onClick={subscribe}>Subscribe</Button>
-              </div>
+            <div className="flex gap-2">
+              <Button size="sm" onClick={sendTestDigest}>
+                Send Test Digest
+              </Button>
+              <Button size="sm" variant="outline" onClick={unsubscribe}>
+                Unsubscribe
+              </Button>
             </div>
-          )}
-        </Card>
-
-        <Card className="p-6">
-          <h2 className="mb-4 text-xl font-semibold">Recent Messages</h2>
-          <div className="space-y-3">
-            {conversations.length === 0 ? (
-              <p className="text-muted-foreground">No messages yet</p>
-            ) : (
-              conversations.map((conv) => (
-                <div
-                  key={conv.id}
-                  className={cn('max-w-[80%] rounded-lg p-3', conv.direction === 'OUTBOUND' ? 'ml-auto bg-blue-50' : 'bg-gray-50')}
-                >
-                  <div className="mb-1 flex items-center gap-2">
-                    <Badge variant="outline">{conv.direction}</Badge>
-                    <span className="text-xs text-muted-foreground">{new Date(conv.createdAt).toLocaleString()}</span>
-                  </div>
-                  <p className="text-sm">{conv.messageText}</p>
-                  {conv.aiResponse && (
-                    <div className="mt-2 border-t pt-2 text-sm text-muted-foreground">
-                      <strong>AI Response:</strong> {conv.aiResponse}
-                    </div>
-                  )}
-                </div>
-              ))
-            )}
           </div>
-        </Card>
-      </div>
-    </div>
+        ) : (
+          <div className="mt-4 space-y-4">
+            <p className="max-w-[56ch] text-sm text-muted-foreground">
+              Subscribe to receive daily digests and quick action buttons via WhatsApp
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Input
+                type="tel"
+                placeholder="+1234567890"
+                className="max-w-xs"
+                aria-label="Phone number"
+                autoComplete="tel"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+              />
+              <Button onClick={subscribe}>Subscribe</Button>
+            </div>
+          </div>
+        )}
+      </Card>
+
+      <section aria-labelledby="msgs-h" className="space-y-4">
+        <h2 id="msgs-h" className="display text-xl font-medium">
+          Recent Messages
+        </h2>
+        {conversations.length === 0 ? (
+          <EmptyState icon={MessageCircle} title="No messages yet" description="Digests and replies show up here as a conversation." />
+        ) : (
+          <ul className="space-y-3">
+            {conversations.map((conv, i) => (
+              <li
+                key={conv.id}
+                className={cn(
+                  'rise max-w-[80%] rounded-md border p-3',
+                  conv.direction === 'OUTBOUND' ? 'ml-auto bg-secondary' : 'bg-card',
+                )}
+                style={{ '--i': i } as React.CSSProperties}
+              >
+                <div className="mb-1 flex items-center gap-2">
+                  <Badge variant="outline" className="rounded-sm">{conv.direction}</Badge>
+                  <span className="num text-xs text-muted-foreground">{new Date(conv.createdAt).toLocaleString()}</span>
+                </div>
+                <p className="text-sm">{conv.messageText}</p>
+                {conv.aiResponse && (
+                  <div className="mt-2 border-t pt-2 text-sm text-muted-foreground">
+                    <strong>AI Response:</strong> {conv.aiResponse}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
   );
 }

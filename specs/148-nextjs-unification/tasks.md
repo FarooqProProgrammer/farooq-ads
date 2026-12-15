@@ -16,4 +16,6 @@
 - [ ] T14 Build the Docker image in an environment with a Docker daemon
 - [x] T15 In-app Settings: `app_settings` table + migration 0001, encrypted store, `/api/v1/settings`, `/settings` page, AI client override, tests
 - [x] T16 Install shadcn components via CLI; replace raw select/button/p-alert with shadcn components
-- [x] T17 Replace JWT auth with Clerk (proxy, sign-in/up, local user mapping, migrations 0002/0003, tests)
+- [x] T17 (superseded) Clerk integration, removed again in T18
+- [x] T18 Custom cookie auth (register/login/logout/me), proxy gate, migrations 0004/0005, tests
+- [x] T19 Redesign all pages with the Ledger system (shell, auth pages, 9 app pages, empty/loading states)

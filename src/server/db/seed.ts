@@ -1,4 +1,4 @@
-/* Loads sample campaigns/products/recommendations: `pnpm db:seed`. Users are created on first Clerk sign-in. */
+/* Loads sample campaigns/products/recommendations: `pnpm db:seed`. Accounts are created through /register. */
 import { closeDb, getDb } from './index';
 import { runFullSync } from '../services/data-sync';
 

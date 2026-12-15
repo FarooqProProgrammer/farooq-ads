@@ -6,9 +6,8 @@ export interface AuthUser {
   role: 'ADMIN' | 'USER';
 }
 
-export interface LoginResponse {
-  access_token: string;
-  user: { id: string; email: string; role: 'ADMIN' | 'USER'; createdAt: string };
+export interface SessionResponse {
+  user: AuthUser;
 }
 
 export interface Kpis {

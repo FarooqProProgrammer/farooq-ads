@@ -1,15 +1,25 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
+import { NextResponse, type NextRequest } from 'next/server';
 
-// Public: auth pages, health checks and the API (route handlers enforce auth themselves and answer 401 JSON).
-const isPublic = createRouteMatcher(['/sign-in(.*)', '/sign-up(.*)', '/health', '/api(.*)']);
+const COOKIE = 'omniads_session';
+const PUBLIC = ['/login', '/register', '/health'];
 
-export default clerkMiddleware(async (auth, req) => {
-  if (!isPublic(req)) await auth.protect();
-});
+/**
+ * Cheap gate for pages: no cookie -> /login. The API verifies the signed token itself on every call,
+ * so a forged cookie only reaches the (empty) page shell, never data.
+ */
+export default function proxy(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  const isPublic = PUBLIC.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const hasSession = !!req.cookies.get(COOKIE)?.value;
+
+  if (!isPublic && !hasSession) {
+    const url = req.nextUrl.clone();
+    url.pathname = '/login';
+    return NextResponse.redirect(url);
+  }
+  return NextResponse.next();
+}
 
 export const config = {
-  matcher: [
-    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
-    '/(api|trpc)(.*)',
-  ],
+  matcher: ['/((?!api|_next|.*\\..*).*)'],
 };

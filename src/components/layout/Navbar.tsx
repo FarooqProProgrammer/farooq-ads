@@ -1,43 +1,65 @@
 'use client';
 
-import { UserButton, useUser } from '@clerk/nextjs';
+import { useRouter } from 'next/navigation';
+import { LogOut, Menu } from 'lucide-react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Menu } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Logo } from '@/components/common/Logo';
+import apiClient from '@/lib/api-client';
+import { useCurrentUser } from '@/lib/use-current-user';
 
 interface NavbarProps {
   onMenuClick?: () => void;
 }
 
 export function Navbar({ onMenuClick }: NavbarProps) {
-  const { user } = useUser();
+  const user = useCurrentUser();
+  const router = useRouter();
+
+  const signOut = async () => {
+    await apiClient.post('/api/v1/auth/logout').catch(() => undefined);
+    router.replace('/login');
+    router.refresh();
+  };
 
   return (
-    <nav className="border-b bg-white">
-      <div className="flex h-16 items-center px-4 md:px-6">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="md:hidden mr-2"
-          onClick={onMenuClick}
-          aria-label="Open menu"
-        >
-          <Menu className="h-6 w-6" />
-        </Button>
+    <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur md:px-8">
+      <Button variant="ghost" size="icon" className="md:hidden" onClick={onMenuClick} aria-label="Open menu">
+        <Menu className="h-5 w-5" />
+      </Button>
+      <Logo className="md:hidden" />
 
-        <div className="flex items-center space-x-2">
-          <div className="text-2xl font-bold text-primary">OmniAds</div>
-          <div className="hidden md:block text-xs text-muted-foreground">
-            AI-Powered Advertising Intelligence
-          </div>
-        </div>
-
-        <div className="ml-auto flex items-center space-x-4">
-          <div className="hidden md:block text-sm text-muted-foreground">
-            {user?.primaryEmailAddress?.emailAddress}
-          </div>
-          <UserButton />
-        </div>
+      <div className="ml-auto flex items-center gap-3">
+        {user?.role === 'ADMIN' && <Badge variant="secondary">Admin</Badge>}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="h-10 gap-2 px-2" aria-label="Account menu">
+              <Avatar className="h-7 w-7">
+                <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
+                  {(user?.email ?? '?').slice(0, 1).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <span className="hidden max-w-[16rem] truncate text-sm font-medium md:block">{user?.email}</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{user?.email}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void signOut()}>
+              <LogOut className="mr-2 h-4 w-4" aria-hidden /> Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-    </nav>
+    </header>
   );
 }

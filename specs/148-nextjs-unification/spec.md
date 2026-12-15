@@ -27,7 +27,7 @@ Domain endpoints the old UI pages call but the old backend never implemented (bu
 ## Addendum: In-app Settings (credentials from the UI)
 
 Admins can enter AI keys and ad-platform tokens (Google Ads, Meta Ads, TikTok Ads, WhatsApp) from `/settings`
-instead of Vercel/Docker env vars. `DATABASE_URL` and the Clerk keys stay env-only (needed before the DB is reachable).
+instead of Vercel/Docker env vars. `DATABASE_URL` and `AUTH_SECRET` stay env-only (needed before the DB is reachable).
 
 - Storage: `app_settings` table, values AES-256-GCM encrypted (key = `SETTINGS_ENCRYPTION_KEY`, falling back to legacy `JWT_SECRET`;
   rotating the key makes saved values unreadable and they are ignored).
@@ -36,12 +36,15 @@ instead of Vercel/Docker env vars. `DATABASE_URL` and the Clerk keys stay env-on
 - Precedence: UI value > environment variable > default. The AI client reads the effective settings per request.
 - Ad-platform tokens are stored and shown but no ad-sync consumes them yet.
 
-## Addendum: Clerk authentication + shadcn-only UI
+## Addendum: Custom auth (supersedes the short-lived Clerk integration) + shadcn UI + "Ledger" redesign
 
-- Auth is Clerk only (`@clerk/nextjs`): `<ClerkProvider>`, `src/proxy.ts` (`clerkMiddleware`, protects pages; `/api`, `/health`, `/sign-in`, `/sign-up` are public at the proxy and API routes answer 401 JSON themselves),
-  `/sign-in` and `/sign-up` pages, `<UserButton>` in the navbar. The custom JWT/bcrypt stack, `/auth/register|login`, the login page and the Zustand auth store are removed.
-- `route()` resolves the Clerk session (`auth()`) to a local `users` row (`clerk_user_id`, created/linked on first sight, 60s cache). Role = ADMIN when
-  Clerk `publicMetadata.role === "ADMIN"` or the email is in `ADMIN_EMAILS`. This also closes the old open ADMIN self-registration hole.
-- Migrations 0002/0003 drop `users.password_hash` and add `users.clerk_user_id` (unique).
-- UI uses shadcn/ui components only (installed via the shadcn CLI: alert, alert-dialog, avatar, badge, button, card, checkbox, dialog, dropdown-menu, input, label,
-  progress, scroll-area, select, separator, sheet, skeleton, switch, table, tabs, textarea, tooltip). Mobile nav is a shadcn `Sheet`; the settings page uses `Select`, `Alert`, `Button`.
+- Auth is built in: `POST /api/v1/auth/{register,login,logout}`, `GET /auth/me`. Passwords are bcrypt-hashed (min 8 chars). The session is an HS256 JWT in an
+  `omniads_session` httpOnly, SameSite=Lax (Secure in production) cookie, 7 days, signed with `AUTH_SECRET` (legacy `JWT_SECRET` accepted). The token is re-checked against
+  the `users` table on every request, so deleted users and role changes apply immediately.
+- Roles: register always creates a USER unless the email is in `ADMIN_EMAILS` (the payload cannot ask for a role). Register the admin account first.
+- Hardening: one generic login error, 8 failed logins / 15 min per email -> 429 (in-memory, per instance), cross-origin writes carrying the cookie are rejected (403),
+  `src/proxy.ts` redirects page requests without a cookie to `/login` (the API still verifies the token itself).
+- Migrations 0002-0005 net effect: `users.password_hash` kept (default ''), no `clerk_user_id`.
+- UI: shadcn/ui components only (installed with the CLI); `/login` and `/register` use `(auth)` layout; mobile nav is a shadcn `Sheet`; account menu is a shadcn `DropdownMenu`.
+- Design: "Ledger" system recorded in `.tastemaker/style-lock.md` (Fraunces + Albert Sans, forest green + terracotta signal, tabular numerals, hairline borders),
+  designed empty/loading states, `rise`/`shimmer` motion gated by `prefers-reduced-motion`. Taste score 98/100 (mechanical checks only).

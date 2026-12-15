@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { Lightbulb, Package } from 'lucide-react';
+import { PageHeader } from '@/components/common/PageHeader';
 import { PageLoading } from '@/components/common/PageLoading';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import apiClient from '@/lib/api-client';
 import type { BundleOpportunity, OrganicOpportunity } from '@/lib/types';
 import { formatCurrency, formatPercentage } from '@/lib/utils';
@@ -35,71 +36,78 @@ export default function OpportunitiesPage() {
   if (loading) return <PageLoading label="Loading opportunities..." />;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Opportunities</h1>
-        <p className="text-muted-foreground">Discover high-potential products and bundle opportunities</p>
-      </div>
+    <>
+      <PageHeader
+        eyebrow="Act"
+        title="Opportunities"
+        description="Discover high-potential products and bundle opportunities."
+      />
 
-      <div>
-        <div className="mb-4 flex items-center space-x-2">
-          <Lightbulb className="h-5 w-5 text-primary" />
-          <h2 className="text-xl font-semibold">High-Converting Organic Products</h2>
+      <section aria-labelledby="organic-h" className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Lightbulb className="h-4 w-4 text-primary" aria-hidden />
+          <h2 id="organic-h" className="display text-xl font-medium">High-Converting Organic Products</h2>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
-          {organic.map((opp) => (
-            <Card key={opp.id}>
-              <CardHeader>
-                <CardTitle className="text-lg">{opp.name}</CardTitle>
-                <CardDescription>
-                  {formatCurrency(opp.price)} • {formatPercentage(opp.conversionRate)} conversion rate
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="mb-3 text-sm text-muted-foreground">{opp.recommendation}</p>
-                <Badge variant="default">Estimated ROAS: {opp.estimatedRoas.toFixed(1)}x</Badge>
-              </CardContent>
+          {organic.map((opp, i) => (
+            <Card key={opp.id} className="rise flex flex-col gap-3 p-5" style={{ '--i': i } as React.CSSProperties}>
+              <div className="space-y-1">
+                <h3 className="font-semibold">{opp.name}</h3>
+                <p className="num text-sm text-muted-foreground">
+                  {formatCurrency(opp.price)} · {formatPercentage(opp.conversionRate)} conversion rate
+                </p>
+              </div>
+              <p className="text-sm text-muted-foreground">{opp.recommendation}</p>
+              <Badge variant="secondary" className="num w-fit rounded-sm">
+                Estimated ROAS: {opp.estimatedRoas.toFixed(1)}x
+              </Badge>
             </Card>
           ))}
+          {organic.length === 0 && (
+            <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground md:col-span-2">
+              No organic standouts yet. They appear once products have enough sales history.
+            </p>
+          )}
         </div>
-      </div>
+      </section>
 
-      <div>
-        <div className="mb-4 flex items-center space-x-2">
-          <Package className="h-5 w-5 text-primary" />
-          <h2 className="text-xl font-semibold">Bundle Opportunities</h2>
+      <section aria-labelledby="bundle-h" className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Package className="h-4 w-4 text-primary" aria-hidden />
+          <h2 id="bundle-h" className="display text-xl font-medium">Bundle Opportunities</h2>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
-          {bundles.map((bundle) => (
-            <Card key={`${bundle.product1}-${bundle.product2}`}>
-              <CardHeader>
-                <CardTitle className="text-lg">
-                  {bundle.product1} + {bundle.product2}
-                </CardTitle>
-                <CardDescription>
-                  {Math.round(bundle.coOccurrenceRate * 100)}% of customers buy these together
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Individual Prices:</span>
-                    <span className="font-medium">{formatCurrency(bundle.combinedPrice)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Suggested Bundle:</span>
-                    <span className="font-bold text-green-600">{formatCurrency(bundle.suggestedBundlePrice)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Discount:</span>
-                    <span className="font-medium">{bundle.discountPercent}%</span>
-                  </div>
+          {bundles.map((bundle, i) => (
+            <Card key={`${bundle.product1}-${bundle.product2}`} className="rise p-5" style={{ '--i': i } as React.CSSProperties}>
+              <h3 className="font-semibold">
+                {bundle.product1} + {bundle.product2}
+              </h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {Math.round(bundle.coOccurrenceRate * 100)}% of customers buy these together
+              </p>
+              <dl className="num mt-4 space-y-2 border-t pt-4 text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Individual Prices:</dt>
+                  <dd className="font-medium">{formatCurrency(bundle.combinedPrice)}</dd>
                 </div>
-              </CardContent>
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Suggested Bundle:</dt>
+                  <dd className="font-semibold text-primary">{formatCurrency(bundle.suggestedBundlePrice)}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Discount:</dt>
+                  <dd className="font-medium">{bundle.discountPercent}%</dd>
+                </div>
+              </dl>
             </Card>
           ))}
+          {bundles.length === 0 && (
+            <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground md:col-span-2">
+              No bundle patterns found yet.
+            </p>
+          )}
         </div>
-      </div>
-    </div>
+      </section>
+    </>
   );
 }

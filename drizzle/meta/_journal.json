@@ -29,6 +29,20 @@
       "when": 1797327487468,
       "tag": "0003_add_clerk_user_id",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797328031858,
+      "tag": "0004_drop_clerk_user_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797328032502,
+      "tag": "0005_add_password_hash",
+      "breakpoints": true
     }
   ]
 }

@@ -1,34 +1,9 @@
-import { vi } from 'vitest';
-
-interface FakeClerkUser {
-  id: string;
-  primaryEmailAddressId: string;
-  emailAddresses: { id: string; emailAddress: string }[];
-  publicMetadata: Record<string, unknown>;
-}
-const g = globalThis as unknown as { __clerkUserId: string | null; __clerkUsers: Map<string, FakeClerkUser> };
-g.__clerkUserId = null;
-g.__clerkUsers = new Map();
-
-// Clerk is mocked for server tests: `call()` sets the current user id, the directory holds known users.
-vi.mock('@clerk/nextjs/server', () => ({
-  auth: async () => ({ userId: g.__clerkUserId }),
-  clerkClient: async () => ({
-    users: {
-      getUser: async (id: string) => {
-        const u = g.__clerkUsers.get(id);
-        if (!u) throw new Error(`clerk user ${id} not found`);
-        return u;
-      },
-    },
-  }),
-  clerkMiddleware: (handler: unknown) => handler,
-  createRouteMatcher: () => () => false,
-}));
+export {};
 
 // Backend tests run against an in-memory Postgres (pglite) with the AI client in mock mode.
 process.env.DB_DRIVER = 'pglite';
 process.env.AI_MOCK_MODE = 'true';
+process.env.AUTH_SECRET = 'test-secret';
 process.env.SETTINGS_ENCRYPTION_KEY = 'test-secret';
 
 if (typeof window !== 'undefined') {

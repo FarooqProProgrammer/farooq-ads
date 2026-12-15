@@ -1,10 +1,7 @@
 import { NextRequest } from 'next/server';
 import { sql } from 'drizzle-orm';
 import { getDb } from '@/server/db';
-import { clearAuthCache } from '@/server/auth';
-
-type ClerkGlobals = { __clerkUserId: string | null; __clerkUsers: Map<string, unknown> };
-const g = globalThis as unknown as ClerkGlobals;
+import { clearLoginFailures, SESSION_COOKIE } from '@/server/auth';
 
 // `never` for ctx so handlers with any specific params shape are assignable.
 type Handler = (req: NextRequest, ctx: never) => Promise<Response> | Response;
@@ -13,8 +10,9 @@ interface CallOptions {
   method?: string;
   query?: string;
   body?: unknown;
-  /** Clerk user id to act as (see `signUp`); omit for an anonymous request. */
+  /** Session token to send as the auth cookie (see `signUp`); omit for an anonymous request. */
   token?: string;
+  headers?: Record<string, string>;
   params?: Record<string, string>;
 }
 
@@ -25,22 +23,25 @@ export async function call(handler: Handler, opts: CallOptions = {}) {
     method: opts.method ?? 'GET',
     headers: {
       'content-type': 'application/json',
-      ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}),
+      ...(opts.token ? { cookie: `${SESSION_COOKIE}=${opts.token}` } : {}),
+      ...opts.headers,
     },
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
   });
-  g.__clerkUserId = opts.token ?? null;
   const res = await (handler as (r: NextRequest, c: unknown) => Promise<Response> | Response)(req, {
     params: Promise.resolve(opts.params ?? {}),
   });
   const text = await res.text();
-  return { status: res.status, body: text ? JSON.parse(text) : null };
+  const setCookie = res.headers.get('set-cookie') ?? '';
+  const session = new RegExp(`${SESSION_COOKIE}=([^;]*)`).exec(setCookie)?.[1] ?? null;
+  return { status: res.status, body: text ? JSON.parse(text) : null, session, setCookie };
 }
 
 /** Empties every table so tests don't share state. */
 export async function resetDb() {
   const db = await getDb();
-  clearAuthCache();
+  clearLoginFailures();
+  delete process.env.ADMIN_EMAILS;
   await db.execute(sql`
     TRUNCATE users, campaigns, products, sales, recommendations, recommendation_activities,
       automation_playbooks, tasks, ai_analyses, ai_analysis_outcomes, ai_analysis_feedback,
@@ -48,16 +49,11 @@ export async function resetDb() {
   `);
 }
 
-/** Adds a fake Clerk user and returns its Clerk id (used as `token`) plus the local user id. */
+/** Registers an account through the real endpoint; `token` is the session cookie value. */
 export async function signUp(email: string, role: 'USER' | 'ADMIN' = 'USER') {
-  const token = `user_${email.replace(/[^a-z0-9]/gi, '_')}`;
-  g.__clerkUsers.set(token, {
-    id: token,
-    primaryEmailAddressId: 'e1',
-    emailAddresses: [{ id: 'e1', emailAddress: email }],
-    publicMetadata: role === 'ADMIN' ? { role: 'ADMIN' } : {},
-  });
-  const me = (await import('@/app/api/v1/auth/me/route')).GET;
-  const res = await call(me, { token });
-  return { token, id: res.body.userId as string };
+  const { POST } = await import('@/app/api/v1/auth/register/route');
+  if (role === 'ADMIN') process.env.ADMIN_EMAILS = [process.env.ADMIN_EMAILS, email].filter(Boolean).join(',');
+  const res = await call(POST, { method: 'POST', body: { email, password: 'password123' } });
+  if (res.status !== 201) throw new Error(`signUp failed: ${res.status} ${JSON.stringify(res.body)}`);
+  return { token: res.session as string, id: res.body.user.userId as string };
 }

@@ -1,79 +1,56 @@
 'use client';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AlertCircle, AlertTriangle, DollarSign, Lightbulb, Package, TrendingUp, type LucideIcon } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Badge, type BadgeProps } from '@/components/ui/badge';
-import { AlertCircle, TrendingUp, DollarSign, AlertTriangle, Lightbulb, Package } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 interface ActionItemCardProps {
   type: string;
   title: string;
   description: string;
   onArchive?: () => void;
+  index?: number;
 }
 
-const typeConfig: Record<string, { icon: typeof AlertCircle; color: NonNullable<BadgeProps['variant']>; label: string }> = {
-  PAUSE_CAMPAIGN: {
-    icon: AlertCircle,
-    color: 'destructive',
-    label: 'Pause Campaign',
-  },
-  SCALE_CAMPAIGN: {
-    icon: TrendingUp,
-    color: 'default',
-    label: 'Scale Campaign',
-  },
-  BUDGET_SHIFT: {
-    icon: DollarSign,
-    color: 'default',
-    label: 'Budget Shift',
-  },
-  COMPETITOR_PRICE: {
-    icon: AlertTriangle,
-    color: 'secondary',
-    label: 'Price Alert',
-  },
-  PROMOTE_ORGANIC: {
-    icon: Lightbulb,
-    color: 'default',
-    label: 'Promote Product',
-  },
-  CREATE_BUNDLE: {
-    icon: Package,
-    color: 'default',
-    label: 'Bundle Opportunity',
-  },
+const typeConfig: Record<string, { icon: LucideIcon; tone: 'signal' | 'primary' | 'muted'; label: string }> = {
+  PAUSE_CAMPAIGN: { icon: AlertCircle, tone: 'signal', label: 'Pause Campaign' },
+  SCALE_CAMPAIGN: { icon: TrendingUp, tone: 'primary', label: 'Scale Campaign' },
+  BUDGET_SHIFT: { icon: DollarSign, tone: 'primary', label: 'Budget Shift' },
+  COMPETITOR_PRICE: { icon: AlertTriangle, tone: 'signal', label: 'Price Alert' },
+  PROMOTE_ORGANIC: { icon: Lightbulb, tone: 'primary', label: 'Promote Product' },
+  CREATE_BUNDLE: { icon: Package, tone: 'muted', label: 'Bundle Opportunity' },
 };
 
-export function ActionItemCard({ type, title, description, onArchive }: ActionItemCardProps) {
+const toneClasses = {
+  signal: 'border-l-signal',
+  primary: 'border-l-primary',
+  muted: 'border-l-border',
+} as const;
+
+export function ActionItemCard({ type, title, description, onArchive, index = 0 }: ActionItemCardProps) {
   const config = typeConfig[type] ?? typeConfig.PAUSE_CAMPAIGN;
   const Icon = config.icon;
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div className="flex items-start space-x-3">
-            <div className="rounded-full bg-primary/10 p-2">
-              <Icon className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <Badge variant={config.color} className="mb-2">
-                {config.label}
-              </Badge>
-              <CardTitle className="text-lg">{title}</CardTitle>
-            </div>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <p className="text-sm text-muted-foreground mb-4">{description}</p>
-        <div className="flex space-x-2">
-          <Button variant="outline" size="sm" onClick={onArchive}>
-            Archive
-          </Button>
-        </div>
-      </CardContent>
+    <Card
+      className={cn('rise flex flex-col gap-3 border-l-4 p-5', toneClasses[config.tone])}
+      style={{ '--i': index } as React.CSSProperties}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <Badge variant="secondary" className="gap-1.5 rounded-sm">
+          <Icon className="h-3 w-3" aria-hidden />
+          {config.label}
+        </Badge>
+      </div>
+      <h3 className="display text-lg font-medium leading-snug">{title}</h3>
+      <p className="text-sm text-muted-foreground">{description}</p>
+      <div className="mt-auto pt-2">
+        <Button variant="outline" size="sm" onClick={onArchive}>
+          Archive
+        </Button>
+      </div>
     </Card>
   );
 }

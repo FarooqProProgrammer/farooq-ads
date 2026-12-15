@@ -27,11 +27,13 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   const data = text ? JSON.parse(text) : null;
 
   if (!res.ok) {
-    // The Clerk session cookie is sent automatically; a 401 means the session ended.
-    if (res.status === 401 && typeof window !== 'undefined') {
+    // The httpOnly session cookie is sent automatically; a 401 means the session ended.
+    // Auth endpoints answer 401 for bad credentials; only an ended session elsewhere sends the user back.
+    if (res.status === 401 && typeof window !== 'undefined' && !url.startsWith('/api/v1/auth/')) {
+      await fetch('/api/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
       // Full reload on purpose: it also resets all in-memory client state.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.href = '/sign-in';
+      window.location.href = '/login';
     }
     throw new ApiError(res.status, errorMessage(data, res.statusText || 'Request failed'));
   }

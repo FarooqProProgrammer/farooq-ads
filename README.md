@@ -2,9 +2,9 @@
 >
 > ```bash
 > pnpm install
-> cp .env.example .env            # set DATABASE_URL (Neon) or DB_*, Clerk keys, ADMIN_EMAILS
+> cp .env.example .env            # set DATABASE_URL (Neon) or DB_*, AUTH_SECRET, ADMIN_EMAILS
 > pnpm db:migrate                 # optional: migrations also auto-apply on first request
-> pnpm db:seed                   # optional sample data; users are created on first Clerk sign-in
+> pnpm db:seed                   # optional sample data; then register at /register
 > pnpm dev                        # http://localhost:3000
 > pnpm test:coverage              # lint: pnpm lint, types: pnpm typecheck
 > ```
@@ -20,7 +20,7 @@ OmniAds is an end-to-end full-stack application that provides unified advertisin
 ## 📚 Table of Contents
 
 > **Settings page:** admins can set AI keys and ad-platform tokens (Google/Meta/TikTok Ads, WhatsApp) at `/settings`.
-> They are stored AES-256-GCM encrypted in the database and override env vars. Only `DATABASE_URL` and the Clerk keys must be env vars. Authentication is Clerk-only (`@clerk/nextjs`).
+> They are stored AES-256-GCM encrypted in the database and override env vars. Only `DATABASE_URL` and `AUTH_SECRET` must be env vars. Authentication is built in (email + password, bcrypt, signed httpOnly session cookie).
 
 - [Quick Start](#-quick-start)
 - [Core Features](#-core-features)
@@ -99,8 +99,7 @@ DB_PASSWORD=your_password
 DB_DATABASE=omniads
 
 # JWT
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
-CLERK_SECRET_KEY=sk_test_...
+AUTH_SECRET=generate-a-long-random-string
 ADMIN_EMAILS=you@example.com
 
 # AI Provider (choose one)
@@ -441,7 +440,7 @@ omniads/
 
 ### Authentication
 - `POST /api/v1/auth/register` - Register new user
-- `GET /api/v1/auth/me` - Current user (Clerk session cookie)
+- `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me` - session cookie auth
 - `GET /api/v1/auth/me` - Get current user
 
 ### Dashboard

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { PageHeader } from '@/components/common/PageHeader';
 import { PageLoading } from '@/components/common/PageLoading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -79,7 +80,7 @@ export default function SettingsPage() {
   if (!data) {
     return (
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold">Settings</h1>
+        <h1 className="display text-2xl font-semibold">Settings</h1>
         <Alert variant="destructive">
           <AlertDescription>{error ?? 'Settings unavailable'}</AlertDescription>
         </Alert>
@@ -90,19 +91,22 @@ export default function SettingsPage() {
   const groups = Object.entries(data.groups);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Settings</h1>
-        <p className="text-sm text-muted-foreground">
-          Connect your AI provider and ad accounts. Values are stored encrypted and override environment variables.
-          Secrets are never shown again after saving.
-        </p>
-      </div>
+    <>
+      <PageHeader
+        eyebrow="Admin"
+        title="Settings"
+        description="Connect your AI provider and ad accounts. Values are stored encrypted and override environment variables. Secrets are never shown again after saving."
+        actions={
+          <Button onClick={save} disabled={!dirty || saving}>
+            {saving ? 'Saving…' : 'Save settings'}
+          </Button>
+        }
+      />
 
       {groups.map(([group, meta]) => (
-        <Card key={group} className="space-y-4 p-6">
+        <Card key={group} className="rise space-y-5 p-6">
           <div>
-            <h2 className="text-lg font-semibold">{meta.title}</h2>
+            <h2 className="display text-lg font-medium">{meta.title}</h2>
             <p className="text-sm text-muted-foreground">{meta.description}</p>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
@@ -184,9 +188,6 @@ export default function SettingsPage() {
           <AlertDescription>Settings saved.</AlertDescription>
         </Alert>
       )}
-      <Button onClick={save} disabled={!dirty || saving}>
-        {saving ? 'Saving…' : 'Save settings'}
-      </Button>
-    </div>
+    </>
   );
 }

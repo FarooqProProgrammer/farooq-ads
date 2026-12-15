@@ -22,18 +22,14 @@ services:
       retries: 5
 
   app:
-    build:
-      context: .
-      args:
-        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:?Set NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY in .env}
+    build: .
     container_name: omniads-app
     restart: unless-stopped
     ports:
       - "${APP_PORT:-3000}:3000"
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql://${DB_USERNAME:-omniads}:${DB_PASSWORD:-omniads_password}@db:5432/${DB_DATABASE:-omniads}}
-      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
-      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?Set CLERK_SECRET_KEY in .env}
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:-}
       AI_PROVIDER: ${AI_PROVIDER:-anthropic}

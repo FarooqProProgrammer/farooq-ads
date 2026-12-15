@@ -17,8 +17,10 @@ const schema = z.object({
   DB_DATABASE: z.string().default('omniads'),
   AUTO_MIGRATE: bool.default(true),
 
-  // Auth is handled by Clerk (CLERK_SECRET_KEY / NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY are read by the SDK).
-  // Comma-separated emails that always get the ADMIN role (in addition to Clerk publicMetadata.role = "ADMIN").
+  // Session signing secret (AUTH_SECRET; legacy JWT_SECRET is accepted).
+  AUTH_SECRET: z.string().default(''),
+  JWT_SECRET: z.string().default(''),
+  // Comma-separated emails that always get the ADMIN role (they get the ADMIN role when they register).
   ADMIN_EMAILS: z.string().default(''),
 
   // AI provider

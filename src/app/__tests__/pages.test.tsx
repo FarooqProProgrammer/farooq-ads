@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AppLayout from '@/app/(app)/layout';
-import SignInPage from '@/app/sign-in/[[...sign-in]]/page';
-import SignUpPage from '@/app/sign-up/[[...sign-up]]/page';
+import LoginPage from '@/app/(auth)/login/page';
+import RegisterPage from '@/app/(auth)/register/page';
 import Home from '@/app/page';
 import DashboardPage from '@/app/(app)/dashboard/page';
 import RecommendationsPage from '@/app/(app)/recommendations/page';
@@ -25,7 +25,7 @@ const h = vi.hoisted(() => {
       super(message);
     }
   }
-  return { get: vi.fn(), post: vi.fn(), put: vi.fn(), replace: vi.fn(), redirect: vi.fn(), ApiError };
+  return { get: vi.fn(), post: vi.fn(), put: vi.fn(), replace: vi.fn(), refresh: vi.fn(), redirect: vi.fn(), ApiError };
 });
 
 vi.mock('@/lib/api-client', () => ({
@@ -33,15 +33,11 @@ vi.mock('@/lib/api-client', () => ({
   apiClient: { get: h.get, post: h.post, put: h.put },
   ApiError: h.ApiError,
 }));
-vi.mock('@clerk/nextjs', () => ({
-  useAuth: () => ({ userId: 'u1' }),
-  useUser: () => ({ user: { primaryEmailAddress: { emailAddress: 'me@omniads.io' } } }),
-  UserButton: () => <div data-testid="user-button" />,
-  SignIn: () => <div data-testid="sign-in" />,
-  SignUp: () => <div data-testid="sign-up" />,
+vi.mock('@/lib/use-current-user', () => ({
+  useCurrentUser: () => ({ userId: 'u1', email: 'me@omniads.io', role: 'ADMIN' }),
 }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: h.replace }),
+  useRouter: () => ({ replace: h.replace, refresh: h.refresh }),
   usePathname: () => '/dashboard',
   redirect: h.redirect,
 }));
@@ -75,17 +71,54 @@ describe('AppLayout', () => {
   it('renders the app shell around the page', () => {
     render(<AppLayout>secret</AppLayout>);
     expect(screen.getByText('secret')).toBeInTheDocument();
-    expect(screen.getByTestId('user-button')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Account menu' })).toBeInTheDocument();
   });
 });
 
-describe('auth pages (Clerk)', () => {
-  it('renders the Clerk sign-in and sign-up components', () => {
-    const { unmount } = render(<SignInPage />);
-    expect(screen.getByTestId('sign-in')).toBeInTheDocument();
-    unmount();
-    render(<SignUpPage />);
-    expect(screen.getByTestId('sign-up')).toBeInTheDocument();
+describe('auth pages', () => {
+  const fill = async (email: string, password: string, submit: string) => {
+    await userEvent.type(screen.getByLabelText('Email'), email);
+    await userEvent.type(screen.getByLabelText('Password'), password);
+    await userEvent.click(screen.getByRole('button', { name: submit }));
+  };
+
+  it('signs in and goes to the dashboard', async () => {
+    render(<LoginPage />);
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register');
+    await fill('a@b.co', 'password123', 'Sign in');
+    expect(h.post).toHaveBeenCalledWith('/api/v1/auth/login', { email: 'a@b.co', password: 'password123' });
+    await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/dashboard'));
+  });
+
+  it('shows the server message for bad credentials and lets the user retry', async () => {
+    h.post.mockRejectedValueOnce(new h.ApiError(401, 'Invalid email or password'));
+    render(<LoginPage />);
+    await fill('a@b.co', 'nope', 'Sign in');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
+    expect(h.replace).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+  });
+
+  it('falls back to a generic message for unexpected failures', async () => {
+    h.post.mockRejectedValueOnce(new TypeError('network'));
+    render(<LoginPage />);
+    await fill('a@b.co', 'password123', 'Sign in');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+  });
+
+  it('creates an account', async () => {
+    render(<RegisterPage />);
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+    await fill('new@b.co', 'password123', 'Create account');
+    expect(h.post).toHaveBeenCalledWith('/api/v1/auth/register', { email: 'new@b.co', password: 'password123' });
+    await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/dashboard'));
+  });
+
+  it('disables submit until both fields are filled', () => {
+    render(<LoginPage />);
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled();
   });
 });
 

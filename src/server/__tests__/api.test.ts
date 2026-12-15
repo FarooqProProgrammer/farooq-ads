@@ -1,12 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { eq } from 'drizzle-orm';
-import { clearAuthCache } from '@/server/auth';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { SignJWT } from 'jose';
+import { createSessionToken, SESSION_COOKIE } from '@/server/auth';
 import { call, resetDb, signUp } from '@/test/api-helpers';
 import { getDb } from '@/server/db';
 import { aiAnalyses, tasks, users } from '@/server/db/schema';
 import { GET as healthGet } from '@/app/health/route';
 import { GET as apiHealthGet } from '@/app/api/v1/health/route';
 import { GET as me } from '@/app/api/v1/auth/me/route';
+import { POST as register } from '@/app/api/v1/auth/register/route';
+import { POST as login } from '@/app/api/v1/auth/login/route';
+import { POST as logout } from '@/app/api/v1/auth/logout/route';
 import { POST as sync } from '@/app/api/v1/sync/route';
 import { GET as kpis } from '@/app/api/v1/dashboard/kpis/route';
 import { GET as trends } from '@/app/api/v1/dashboard/roas-trends/route';
@@ -49,51 +52,90 @@ describe('health', () => {
   });
 });
 
-describe('auth (Clerk)', () => {
-  it('creates the local user on first sight and returns the profile', async () => {
-    const { token, id } = await signUp('Alice@Omniads.io');
-    const profile = await call(me, { token });
-    expect(profile.body).toMatchObject({ userId: id, email: 'alice@omniads.io', role: 'USER' });
+describe('auth', () => {
+  const creds = (email: string, password = 'password123') => ({ method: 'POST', body: { email, password } });
 
-    expect((await call(me)).status).toBe(401);
-    expect((await call(me, { token: 'user_unknown' })).status).toBe(500);
-  });
+  it('registers (httpOnly session cookie), rejects duplicates and bad input, never leaks the hash', async () => {
+    const res = await call(register, creds('Alice@Omniads.io'));
+    expect(res.status).toBe(201);
+    expect(res.body.user).toMatchObject({ email: 'alice@omniads.io', role: 'USER' });
+    expect(JSON.stringify(res.body)).not.toContain('passwordHash');
+    expect(res.setCookie).toMatch(/HttpOnly/i);
+    expect(res.setCookie).toMatch(/SameSite=lax/i);
 
-  it('syncs the role from Clerk metadata and ADMIN_EMAILS, and links pre-existing rows', async () => {
-    const { token } = await signUp('boss@omniads.io', 'ADMIN');
-    expect((await call(me, { token })).body.role).toBe('ADMIN');
-
-    vi.stubEnv('ADMIN_EMAILS', ' Env@Omniads.io ,other@x.io');
-    const env = await signUp('env@omniads.io');
-    expect((await call(me, { token: env.token })).body.role).toBe('ADMIN');
-    vi.unstubAllEnvs();
-
-    // A row created before Clerk (same email, no clerk id) is adopted instead of duplicated.
     const db = await getDb();
-    await db.insert(users).values({ email: 'legacy@omniads.io', role: 'USER' });
-    const legacy = await signUp('legacy@omniads.io');
-    const rows = await db.select().from(users).where(eq(users.email, 'legacy@omniads.io'));
-    expect(rows).toHaveLength(1);
-    expect(rows[0].clerkUserId).toBe(legacy.token);
-    expect(rows[0].id).toBe(legacy.id);
+    const [row] = await db.select().from(users);
+    expect(row.passwordHash).toMatch(/^\$2[aby]\$/);
+    expect(row.passwordHash).not.toContain('password123');
+
+    expect((await call(register, creds('alice@omniads.io'))).status).toBe(409);
+    expect((await call(register, creds('not-an-email'))).status).toBe(422);
+    expect((await call(register, creds('b@omniads.io', 'short'))).status).toBe(422);
   });
 
-  it('picks up a role change once the cache entry expires', async () => {
-    const { token } = await signUp('promo@omniads.io');
-    expect((await call(me, { token })).body.role).toBe('USER');
-    clearAuthCache();
-    await signUp('promo@omniads.io', 'ADMIN');
-    expect((await call(me, { token })).body.role).toBe('ADMIN');
+  it('logs in with the right password only, with one generic error', async () => {
+    await call(register, creds('carol@omniads.io'));
+    const ok = await call(login, creds('CAROL@omniads.io'));
+    expect(ok.status).toBe(200);
+    expect(ok.session).toBeTruthy();
+
+    const wrong = await call(login, creds('carol@omniads.io', 'wrong-password'));
+    const unknown = await call(login, creds('nobody@omniads.io'));
+    expect(wrong.status).toBe(401);
+    expect(unknown.status).toBe(401);
+    expect(wrong.body).toEqual(unknown.body);
+    expect(wrong.session).toBeNull();
   });
 
-  it('rejects users without an email address', async () => {
-    (globalThis as unknown as { __clerkUsers: Map<string, unknown> }).__clerkUsers.set('user_noemail', {
-      id: 'user_noemail',
-      primaryEmailAddressId: null,
-      emailAddresses: [],
-      publicMetadata: {},
-    });
-    expect((await call(me, { token: 'user_noemail' })).status).toBe(401);
+  it('throttles repeated failures per email', async () => {
+    await call(register, creds('dave@omniads.io'));
+    for (let i = 0; i < 8; i++) await call(login, creds('dave@omniads.io', 'bad-password'));
+    const blocked = await call(login, creds('dave@omniads.io'));
+    expect(blocked.status).toBe(429);
+  });
+
+  it('serves the profile from the cookie and clears it on logout', async () => {
+    const { token, id } = await signUp('erin@omniads.io');
+    expect((await call(me, { token })).body).toMatchObject({ userId: id, email: 'erin@omniads.io', role: 'USER' });
+    expect((await call(me)).status).toBe(401);
+    expect((await call(me, { token: 'garbage' })).status).toBe(401);
+
+    const out = await call(logout, { method: 'POST', token });
+    expect(out.status).toBe(200);
+    expect(out.setCookie).toMatch(new RegExp(`${SESSION_COOKIE}=;`));
+  });
+
+  it('only gives ADMIN to emails listed in ADMIN_EMAILS', async () => {
+    const plain = await signUp('plain@omniads.io');
+    expect((await call(me, { token: plain.token })).body.role).toBe('USER');
+    const boss = await signUp('boss@omniads.io', 'ADMIN');
+    expect((await call(me, { token: boss.token })).body.role).toBe('ADMIN');
+    // The role cannot be requested through the payload.
+    const sneaky = await call(register, { method: 'POST', body: { email: 'sneaky@omniads.io', password: 'password123', role: 'ADMIN' } });
+    expect(sneaky.body.user.role).toBe('USER');
+  });
+
+  it('rejects expired, foreign-signed and orphaned tokens', async () => {
+    const { token, id } = await signUp('frank@omniads.io');
+    const secret = new TextEncoder().encode('another-secret');
+    const forged = await new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setSubject(id).setExpirationTime('1h').sign(secret);
+    expect((await call(me, { token: forged })).status).toBe(401);
+
+    const secretKey = new TextEncoder().encode('test-secret');
+    const expired = await new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setSubject(id).setIssuedAt(1).setExpirationTime(2).sign(secretKey);
+    expect((await call(me, { token: expired })).status).toBe(401);
+
+    const ghost = await createSessionToken({ userId: '00000000-0000-0000-0000-000000000000', email: 'g@x.io', role: 'ADMIN' });
+    expect((await call(me, { token: ghost })).status).toBe(401);
+    expect((await call(me, { token })).status).toBe(200);
+  });
+
+  it('blocks cross-origin writes that carry the session cookie', async () => {
+    const { token } = await signUp('gina@omniads.io');
+    const evil = await call(logout, { method: 'POST', token, headers: { origin: 'https://evil.example', host: 'app.omniads.io' } });
+    expect(evil.status).toBe(403);
+    const same = await call(logout, { method: 'POST', token, headers: { origin: 'https://app.omniads.io', host: 'app.omniads.io' } });
+    expect(same.status).toBe(200);
   });
 });
 

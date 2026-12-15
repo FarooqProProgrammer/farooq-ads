@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { DollarSign, Target, TrendingUp } from 'lucide-react';
+import { DollarSign, Sparkles, Target, TrendingUp } from 'lucide-react';
+import { PageHeader } from '@/components/common/PageHeader';
 import { PageLoading } from '@/components/common/PageLoading';
 import { CampaignTable } from '@/components/dashboard/CampaignTable';
 import { KpiCard } from '@/components/dashboard/KpiCard';
 import { PlatformSummary } from '@/components/dashboard/PlatformSummary';
 import { RoasTrendChart } from '@/components/dashboard/RoasTrendChart';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import apiClient from '@/lib/api-client';
 import type { CampaignSummary, Kpis, PlatformSummaryItem, RoasTrends } from '@/lib/types';
 import { formatCurrency } from '@/lib/utils';
@@ -51,37 +52,37 @@ export default function DashboardPage() {
   const { kpis, roasTrends, platformSummary, topCampaigns, bottomCampaigns, insight } = data ?? {};
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Dashboard</h1>
-        <p className="text-muted-foreground">AI-Powered insights across all your advertising platforms</p>
-      </div>
+    <>
+      <PageHeader
+        eyebrow="Overview"
+        title="Dashboard"
+        description="AI-powered insights across all your advertising platforms."
+      />
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <KpiCard title="Total Investment" value={formatCurrency(kpis?.totalInvestment ?? 0)} icon={DollarSign} description="Last 7 days" />
-        <KpiCard title="Total Revenue" value={formatCurrency(kpis?.totalRevenue ?? 0)} icon={TrendingUp} description="Last 7 days" />
-        <KpiCard title="Average ROAS" value={`${kpis?.avgRoas ?? 0}x`} icon={Target} description="Last 7 days" />
-      </div>
+      <section aria-label="Key figures" className="grid gap-4 md:grid-cols-3">
+        <KpiCard index={1} title="Total Investment" value={formatCurrency(kpis?.totalInvestment ?? 0)} icon={DollarSign} description="Last 7 days" />
+        <KpiCard index={2} title="Total Revenue" value={formatCurrency(kpis?.totalRevenue ?? 0)} icon={TrendingUp} description="Last 7 days" />
+        <KpiCard index={3} title="Average ROAS" value={`${kpis?.avgRoas ?? 0}x`} icon={Target} description="Last 7 days" />
+      </section>
 
       {insight && (
-        <Card className="border-primary/50 bg-primary/5">
-          <CardHeader>
-            <CardTitle className="text-lg">AI Global Insight</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm">{insight}</p>
-          </CardContent>
+        <Card className="rise flex gap-4 border-l-4 border-l-primary bg-secondary/60 p-5" style={{ '--i': 4 } as React.CSSProperties}>
+          <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+          <div className="space-y-1">
+            <h2 className="eyebrow text-primary">AI Global Insight</h2>
+            <p className="max-w-[72ch] text-[15px] leading-relaxed">{insight}</p>
+          </div>
         </Card>
       )}
 
       {roasTrends && <RoasTrendChart data={roasTrends} />}
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <PlatformSummary data={platformSummary ?? []} />
         <CampaignTable title="Top 5 Campaigns" campaigns={(topCampaigns ?? []).slice(0, 5)} />
       </div>
 
       <CampaignTable title="Bottom 5 Campaigns (Needs Review)" campaigns={(bottomCampaigns ?? []).slice(0, 5)} />
-    </div>
+    </>
   );
 }

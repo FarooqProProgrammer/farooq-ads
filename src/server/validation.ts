@@ -7,6 +7,12 @@ import {
 
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
 
+export const registerSchema = z.object({
+  email: z.email().max(255),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+});
+export const loginSchema = z.object({ email: z.email(), password: z.string().min(1).max(128) });
+
 export const periodQuery = z.object({ period: z.string().default('7d') });
 export const roasTrendQuery = z.object({ period: z.string().default('30d') });
 export const topBottomQuery = z.object({

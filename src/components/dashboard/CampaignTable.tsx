@@ -1,13 +1,6 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { RoasValue } from '@/components/common/RoasValue';
 import { formatCurrency } from '@/lib/utils';
 
 interface Campaign {
@@ -24,65 +17,47 @@ interface CampaignTableProps {
   campaigns: Campaign[];
 }
 
-const platformColors = {
-  google: 'bg-blue-100 text-blue-800',
-  meta: 'bg-indigo-100 text-indigo-800',
-  tiktok: 'bg-gray-100 text-gray-800',
-};
+const platformNames: Record<string, string> = { google: 'Google', meta: 'Meta', tiktok: 'TikTok' };
 
 export function CampaignTable({ title, campaigns }: CampaignTableProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
+    <Card className="rise overflow-hidden">
+      <CardHeader className="border-b px-5 py-4">
+        <CardTitle className="display text-lg font-medium">{title}</CardTitle>
       </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Campaign</TableHead>
-              <TableHead>Platform</TableHead>
-              <TableHead className="text-right">Investment</TableHead>
-              <TableHead className="text-right">Revenue</TableHead>
-              <TableHead className="text-right">ROAS</TableHead>
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="eyebrow h-10 pl-5">Campaign</TableHead>
+            <TableHead className="eyebrow h-10">Platform</TableHead>
+            <TableHead className="eyebrow h-10 text-right">Investment</TableHead>
+            <TableHead className="eyebrow h-10 text-right">Revenue</TableHead>
+            <TableHead className="eyebrow h-10 pr-5 text-right">ROAS</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {campaigns.map((campaign) => (
+            <TableRow key={campaign.id}>
+              <TableCell className="pl-5 font-medium">{campaign.name}</TableCell>
+              <TableCell className="text-muted-foreground">
+                {platformNames[campaign.platform] ?? campaign.platform}
+              </TableCell>
+              <TableCell className="num text-right">{formatCurrency(campaign.investment)}</TableCell>
+              <TableCell className="num text-right">{formatCurrency(campaign.revenue)}</TableCell>
+              <TableCell className="pr-5 text-right">
+                <RoasValue value={campaign.roas} />
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {campaigns.map((campaign) => (
-              <TableRow key={campaign.id}>
-                <TableCell className="font-medium">{campaign.name}</TableCell>
-                <TableCell>
-                  <Badge
-                    variant="outline"
-                    className={platformColors[campaign.platform as keyof typeof platformColors]}
-                  >
-                    {campaign.platform}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  {formatCurrency(campaign.investment)}
-                </TableCell>
-                <TableCell className="text-right">
-                  {formatCurrency(campaign.revenue)}
-                </TableCell>
-                <TableCell className="text-right font-bold">
-                  <span
-                    className={
-                      campaign.roas >= 3
-                        ? 'text-green-600'
-                        : campaign.roas >= 1
-                        ? 'text-yellow-600'
-                        : 'text-red-600'
-                    }
-                  >
-                    {campaign.roas.toFixed(2)}x
-                  </span>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
+          ))}
+          {campaigns.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
+                No campaigns in this period.
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
     </Card>
   );
 }

@@ -1,5 +1,6 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { RoasValue } from '@/components/common/RoasValue';
 import { formatCurrency } from '@/lib/utils';
 
 interface PlatformData {
@@ -10,65 +11,48 @@ interface PlatformData {
   campaignCount: number;
 }
 
-interface PlatformSummaryProps {
-  data: PlatformData[];
-}
-
-const platformNames = {
+const platformNames: Record<string, string> = {
   google: 'Google Ads',
   meta: 'Meta Ads',
   tiktok: 'TikTok Ads',
 };
 
-export function PlatformSummary({ data }: PlatformSummaryProps) {
+export function PlatformSummary({ data }: { data: PlatformData[] }) {
   const maxRoas = Math.max(...data.map((p) => p.roas), 5);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Platform Performance Summary</CardTitle>
+    <Card className="rise overflow-hidden">
+      <CardHeader className="border-b px-5 py-4">
+        <CardTitle className="display text-lg font-medium">Platform Performance Summary</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <ul className="divide-y">
         {data.map((platform) => (
-          <div key={platform.platform} className="space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="font-medium">
-                {platformNames[platform.platform as keyof typeof platformNames]}
-              </div>
-              <div className="text-sm text-muted-foreground">
-                {platform.campaignCount} campaigns
-              </div>
+          <li key={platform.platform} className="space-y-3 px-5 py-4">
+            <div className="flex items-baseline justify-between">
+              <p className="font-medium">{platformNames[platform.platform] ?? platform.platform}</p>
+              <p className="text-xs text-muted-foreground">{platform.campaignCount} campaigns</p>
             </div>
-
-            <div className="grid grid-cols-3 gap-2 text-sm">
+            <dl className="grid grid-cols-3 gap-2 text-sm">
               <div>
-                <div className="text-muted-foreground">Investment</div>
-                <div className="font-semibold">{formatCurrency(platform.investment)}</div>
+                <dt className="eyebrow">Investment</dt>
+                <dd className="num mt-0.5 font-semibold">{formatCurrency(platform.investment)}</dd>
               </div>
               <div>
-                <div className="text-muted-foreground">Revenue</div>
-                <div className="font-semibold">{formatCurrency(platform.revenue)}</div>
+                <dt className="eyebrow">Revenue</dt>
+                <dd className="num mt-0.5 font-semibold">{formatCurrency(platform.revenue)}</dd>
               </div>
               <div>
-                <div className="text-muted-foreground">ROAS</div>
-                <div
-                  className={`font-bold ${
-                    platform.roas >= 3
-                      ? 'text-green-600'
-                      : platform.roas >= 1
-                      ? 'text-yellow-600'
-                      : 'text-red-600'
-                  }`}
-                >
-                  {platform.roas.toFixed(2)}x
-                </div>
+                <dt className="eyebrow">ROAS</dt>
+                <dd className="mt-0.5">
+                  <RoasValue value={platform.roas} />
+                </dd>
               </div>
-            </div>
-
-            <Progress value={(platform.roas / maxRoas) * 100} className="h-2" />
-          </div>
+            </dl>
+            <Progress value={(platform.roas / maxRoas) * 100} className="h-1.5" />
+          </li>
         ))}
-      </CardContent>
+        {data.length === 0 && <li className="px-5 py-8 text-center text-sm text-muted-foreground">No platform data yet.</li>}
+      </ul>
     </Card>
   );
 }

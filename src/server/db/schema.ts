@@ -61,7 +61,7 @@ const updatedAt = () =>
 export const users = pgTable('users', {
   id: id(),
   email: varchar('email', { length: 255 }).notNull().unique(),
-  clerkUserId: varchar('clerk_user_id', { length: 64 }).unique(),
+  passwordHash: varchar('password_hash', { length: 255 }).notNull().default(''),
   role: userRoleEnum('role').notNull().default('USER'),
   createdAt: createdAt(),
 });
