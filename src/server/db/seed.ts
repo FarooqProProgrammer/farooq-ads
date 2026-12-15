@@ -38,11 +38,11 @@ async function ensureAdmin() {
   if (existing) {
     await db
       .update(users)
-      .set({ role: 'ADMIN', passwordHash, isActive: true })
+      .set({ role: 'ADMIN', passwordHash })
       .where(eq(users.id, existing.id));
     console.warn(`Admin updated: ${email} (password reset)`);
   } else {
-    await db.insert(users).values({ email, passwordHash, role: 'ADMIN', isActive: true });
+    await db.insert(users).values({ email, passwordHash, role: 'ADMIN' });
     console.warn(`Admin created: ${email}`);
   }
 
