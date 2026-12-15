@@ -14,3 +14,4 @@
 - [x] T12 Provision Neon project and apply schema via Neon MCP
 - [ ] T13 Update remaining docs (README deep-dive, DOCKER.md details, constitution stack table) for the new stack
 - [ ] T14 Build the Docker image in an environment with a Docker daemon
+- [x] T15 In-app Settings: `app_settings` table + migration 0001, encrypted store, `/api/v1/settings`, `/settings` page, AI client override, tests

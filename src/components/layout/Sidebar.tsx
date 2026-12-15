@@ -10,6 +10,7 @@ import {
   MessageCircle,
   Palette,
   Scale,
+  Settings,
   Target,
   Workflow,
   X,
@@ -31,6 +32,7 @@ export const navItems = [
   { title: 'Anomaly Alerts', href: '/anomaly-alerts', icon: BellRing },
   { title: 'Creative Workbench', href: '/creative-workbench', icon: Palette },
   { title: 'WhatsApp', href: '/whatsapp', icon: MessageCircle },
+  { title: 'Settings', href: '/settings', icon: Settings },
 ] as const;
 
 export function Sidebar({ isOpen = true, onClose }: SidebarProps) {

@@ -23,3 +23,15 @@ Replace the FastAPI backend (`backend/`) and the Vite/React frontend (`frontend/
 
 ## Out of scope
 Domain endpoints the old UI pages call but the old backend never implemented (budget-rebalancer, anomaly-alerts, creative-workbench, whatsapp specifics) - the pages degrade to empty states as before.
+
+## Addendum: In-app Settings (credentials from the UI)
+
+Admins can enter AI keys and ad-platform tokens (Google Ads, Meta Ads, TikTok Ads, WhatsApp) from `/settings`
+instead of Vercel/Docker env vars. `DATABASE_URL` and `JWT_SECRET` stay env-only (needed before the DB is reachable).
+
+- Storage: `app_settings` table, values AES-256-GCM encrypted (key = `SETTINGS_ENCRYPTION_KEY`, falling back to `JWT_SECRET`;
+  rotating the key makes saved values unreadable and they are ignored).
+- API: `GET/PUT /api/v1/settings`, ADMIN only. Secrets are never returned, only `configured`, `source` (`ui|env|unset`) and a masked hint.
+  Only keys in `src/server/settings-registry.ts` are accepted (422 otherwise). Empty/null clears a value.
+- Precedence: UI value > environment variable > default. The AI client reads the effective settings per request.
+- Ad-platform tokens are stored and shown but no ad-sync consumes them yet.

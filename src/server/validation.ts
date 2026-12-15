@@ -73,3 +73,7 @@ export const featureUpdateSchema = z.object({
   results: jsonObject.nullish(),
   isActive: z.boolean().nullish(),
 });
+
+export const updateSettingsBody = z.object({
+  values: z.record(z.string(), z.string().max(4096).nullable()),
+});

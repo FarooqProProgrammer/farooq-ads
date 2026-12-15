@@ -37,6 +37,6 @@ export async function resetDb() {
   await db.execute(sql`
     TRUNCATE users, campaigns, products, sales, recommendations, recommendation_activities,
       automation_playbooks, tasks, ai_analyses, ai_analysis_outcomes, ai_analysis_feedback,
-      ai_request_logs, feature_records RESTART IDENTITY CASCADE
+      ai_request_logs, feature_records, app_settings RESTART IDENTITY CASCADE
   `);
 }

@@ -37,8 +37,8 @@ const schema = z.object({
 export type Settings = z.infer<typeof schema> & { databaseUrl: string };
 
 /** Reads settings from process.env on every call so tests can override env vars. */
-export function getSettings(): Settings {
-  const parsed = schema.parse(process.env);
+export function getSettings(env: Record<string, string | undefined> = process.env): Settings {
+  const parsed = schema.parse(env);
   const databaseUrl =
     parsed.DATABASE_URL ??
     `postgresql://${encodeURIComponent(parsed.DB_USERNAME)}:${encodeURIComponent(parsed.DB_PASSWORD)}` +

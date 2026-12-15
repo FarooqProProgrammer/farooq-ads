@@ -253,3 +253,11 @@ export const featureRecords = pgTable(
   },
   (t) => [index('feature_records_slug_idx').on(t.featureSlug)],
 );
+
+/** Runtime settings entered from the UI (AI keys, ad-platform tokens). Values are AES-GCM encrypted. */
+export const appSettings = pgTable('app_settings', {
+  key: varchar('key', { length: 120 }).primaryKey(),
+  valueEncrypted: text('value_encrypted').notNull(),
+  updatedBy: varchar('updated_by', { length: 36 }),
+  updatedAt: updatedAt(),
+});

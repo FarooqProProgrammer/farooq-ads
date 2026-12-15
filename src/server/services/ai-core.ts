@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { getSettings } from '@/server/config';
+import { getEffectiveSettings } from '@/server/services/app-settings';
 import type { Db } from '@/server/db';
 import { aiRequestLogs, type RecommendationType } from '@/server/db/schema';
 
@@ -153,7 +154,7 @@ export class AICoreClient {
     opts: { workspaceId?: string | null; db?: Db } = {},
   ): Promise<GeneratedRecommendation[]> {
     const { workspaceId, db } = opts;
-    const settings = getSettings();
+    const settings = await getEffectiveSettings(db);
     this.checkRateLimit(workspaceId);
 
     const key = this.cacheKey({ campaigns, products, sales });

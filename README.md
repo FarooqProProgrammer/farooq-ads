@@ -19,6 +19,9 @@ OmniAds is an end-to-end full-stack application that provides unified advertisin
 
 ## 📚 Table of Contents
 
+> **Settings page:** admins can set AI keys and ad-platform tokens (Google/Meta/TikTok Ads, WhatsApp) at `/settings`.
+> They are stored AES-256-GCM encrypted in the database and override env vars. Only `DATABASE_URL` and `JWT_SECRET` must be env vars.
+
 - [Quick Start](#-quick-start)
 - [Core Features](#-core-features)
 - [Tech Stack](#-tech-stack)

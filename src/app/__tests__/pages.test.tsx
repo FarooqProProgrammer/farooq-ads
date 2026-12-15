@@ -14,6 +14,7 @@ import BudgetRebalancerPage from '@/app/(app)/budget-rebalancer/page';
 import AnomalyAlertsPage from '@/app/(app)/anomaly-alerts/page';
 import CreativeWorkbenchPage from '@/app/(app)/creative-workbench/page';
 import WhatsAppPage from '@/app/(app)/whatsapp/page';
+import SettingsPage from '@/app/(app)/settings/page';
 
 const h = vi.hoisted(() => {
   class ApiError extends Error {
@@ -397,5 +398,64 @@ describe('WhatsAppPage', () => {
     render(<WhatsAppPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'Subscribe' }));
     await waitFor(() => expect(console.error).toHaveBeenCalled());
+  });
+});
+
+describe('SettingsPage', () => {
+  const view = (over: Record<string, unknown>) => ({
+    key: 'K', label: 'L', group: 'ai', secret: false, configured: false, source: 'unset', display: null, ...over,
+  });
+  const payload = () => ({
+    groups: { ai: { title: 'AI provider', description: 'd' } },
+    settings: [
+      view({ key: 'ANTHROPIC_API_KEY', label: 'Anthropic API key', secret: true, configured: true, source: 'ui', display: '••••1234' }),
+      view({ key: 'AI_PROVIDER', label: 'Provider', options: ['anthropic', 'openai'] }),
+      view({ key: 'ANTHROPIC_MODEL', label: 'Anthropic model', configured: true, source: 'env', display: 'm1' }),
+    ],
+  });
+
+  it('shows masked secrets, saves edits and clears saved values', async () => {
+    routes({ '/api/v1/settings': payload() });
+    h.put.mockResolvedValue(payload());
+    render(<SettingsPage />);
+    expect(await screen.findByText('AI provider')).toBeTruthy();
+    const save = screen.getByRole('button', { name: 'Save settings' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+
+    await userEvent.type(screen.getByLabelText('Anthropic model'), '-x');
+    await userEvent.selectOptions(screen.getByLabelText('Provider'), 'openai');
+    await userEvent.type(screen.getByLabelText('Anthropic API key'), 'sk-new');
+    await userEvent.click(screen.getByRole('button', { name: 'Remove saved value' }));
+    expect(screen.getByText('will clear')).toBeTruthy();
+    await userEvent.type(screen.getByLabelText('Anthropic API key'), 'sk-again');
+    expect(screen.queryByText('will clear')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove saved value' }));
+    await userEvent.click(save);
+
+    await waitFor(() => expect(h.put).toHaveBeenCalled());
+    expect(h.put.mock.calls[0][1]).toEqual({
+      values: { ANTHROPIC_MODEL: 'm1-x', AI_PROVIDER: 'openai', ANTHROPIC_API_KEY: null },
+    });
+    expect(await screen.findByText('Settings saved.')).toBeTruthy();
+  });
+
+  it('shows an error when saving fails and when loading is forbidden', async () => {
+    routes({ '/api/v1/settings': payload() });
+    h.put.mockRejectedValue(new h.ApiError(403, 'Admin role required'));
+    const { unmount } = render(<SettingsPage />);
+    await userEvent.type(await screen.findByLabelText('Anthropic model'), 'a');
+    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Admin role required');
+    unmount();
+
+    routes({ '/api/v1/settings': new h.ApiError(403, 'Admin role required') });
+    render(<SettingsPage />);
+    expect((await screen.findByRole('alert')).textContent).toBe('Admin role required');
+  });
+
+  it('falls back to a generic message for non-API errors', async () => {
+    routes({ '/api/v1/settings': new Error('boom') });
+    render(<SettingsPage />);
+    expect((await screen.findByRole('alert')).textContent).toBe('Failed to load settings');
   });
 });
