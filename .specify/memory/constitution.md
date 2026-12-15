@@ -6,22 +6,17 @@
 
 **All features must use the approved OmniAds technology stack:**
 
-**Backend:**
-- Framework: NestJS 10.3.0+ (TypeScript)
-- Database: PostgreSQL 14+ with TypeORM 0.3.19+
-- Authentication: JWT + Passport.js + bcrypt
+**Application (single Next.js app, pnpm):**
+- Framework: Next.js 16 (App Router) + React 19 + TypeScript 5.9 (strict)
+- API: Next.js Route Handlers under `src/app/api/v1/**` (no separate backend service)
+- Database: PostgreSQL (Neon in production) with Drizzle ORM + generated SQL migrations
+- Authentication: JWT (jose) + bcryptjs
+- Validation: zod
 - AI Integration: Anthropic Claude API (@anthropic-ai/sdk) or OpenAI API
-- Testing: Jest 30.2.0+
-- Code Quality: ESLint + Prettier + Husky pre-commit hooks
-
-**Frontend:**
-- Framework: React 18.2.0+ with TypeScript 5.3.3+
-- Build Tool: Vite 5.0.11+
-- UI Library: shadcn/ui (Radix UI) + Tailwind CSS 3.4.1+
-- Charts: Recharts 2.10.3+
-- State Management: Zustand 4.4.7+
-- Routing: React Router v6.21.1+
-- Testing: Vitest 4.0.7+ + React Testing Library 16.3.0+
+- UI: shadcn/ui (Radix UI) + Tailwind CSS 3.4
+- Charts: Recharts; State: Zustand
+- Testing: Vitest + React Testing Library (pglite for in-memory Postgres)
+- Code Quality: ESLint + Husky pre-commit hooks
 
 **Rationale**: Consistency across the codebase ensures maintainability, easier onboarding, and reduces technical debt. No deviations unless approved by team consensus.
 

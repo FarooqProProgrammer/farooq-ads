@@ -1,1 +1,0 @@
-"""OmniAds FastAPI Backend."""

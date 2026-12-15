@@ -1,3 +1,14 @@
+> **Architecture update (v2):** OmniAds is now a single Next.js app (UI + API route handlers) managed with pnpm, using shadcn/ui and Drizzle on PostgreSQL (Neon). The former FastAPI `backend/` and Vite `frontend/` were removed (see `specs/148-nextjs-unification/`). Sections below describing NestJS/FastAPI/Vite are historical.
+>
+> ```bash
+> pnpm install
+> cp .env.example .env            # set DATABASE_URL (Neon) or DB_*, JWT_SECRET
+> pnpm db:migrate                 # optional: migrations also auto-apply on first request
+> SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD=... pnpm db:seed
+> pnpm dev                        # http://localhost:3000
+> pnpm test:coverage              # lint: pnpm lint, types: pnpm typecheck
+> ```
+
 # OmniAds - AI-Powered Advertising Intelligence Platform
 
 OmniAds is an end-to-end full-stack application that provides unified advertising intelligence across multiple platforms (Meta, Google, TikTok) with AI-powered recommendations to maximize ROAS. Built with cutting-edge features inspired by 2025 industry leaders.

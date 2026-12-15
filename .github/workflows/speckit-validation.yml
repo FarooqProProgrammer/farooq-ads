@@ -8,16 +8,14 @@ on:
   pull_request:
     paths:
       - 'specs/**'
-      - 'backend/**'
-      - 'frontend/**'
+      - 'src/**'
   push:
     branches:
       - main
       - develop
     paths:
       - 'specs/**'
-      - 'backend/**'
-      - 'frontend/**'
+      - 'src/**'
 
 jobs:
   validate-speckit-structure:
@@ -49,8 +47,8 @@ jobs:
           # Get list of changed files
           CHANGED_FILES=$(git diff --name-only $BASE_REF HEAD)
 
-          # Check if there are changes in backend/ or frontend/
-          IMPL_CHANGES=$(echo "$CHANGED_FILES" | grep -E '^(backend|frontend)/' || true)
+          # Check if there are changes in src/
+          IMPL_CHANGES=$(echo "$CHANGED_FILES" | grep -E '^src/' || true)
 
           if [[ -z "$IMPL_CHANGES" ]]; then
             echo "✓ No implementation changes detected"
@@ -192,22 +190,11 @@ jobs:
 
           ERRORS=0
 
-          # Check backend package.json
-          if [[ -f "backend/package.json" ]]; then
-            for PKG in "${FORBIDDEN_BACKEND[@]}"; do
-              if grep -q "\"$PKG\"" backend/package.json; then
-                echo "❌ ERROR: Forbidden backend dependency found: $PKG"
-                echo "   See .specify/memory/constitution.md for approved tech stack"
-                ERRORS=$((ERRORS + 1))
-              fi
-            done
-          fi
-
-          # Check frontend package.json
-          if [[ -f "frontend/package.json" ]]; then
+          # Check package.json (single Next.js app)
+          if [[ -f "package.json" ]]; then
             for PKG in "${FORBIDDEN_FRONTEND[@]}"; do
-              if grep -q "\"$PKG\"" frontend/package.json; then
-                echo "❌ ERROR: Forbidden frontend dependency found: $PKG"
+              if grep -q "\"$PKG\"" package.json; then
+                echo "❌ ERROR: Forbidden dependency found: $PKG"
                 echo "   See .specify/memory/constitution.md for approved tech stack"
                 ERRORS=$((ERRORS + 1))
               fi
@@ -241,8 +228,8 @@ jobs:
           BASE_REF="${{ github.event.pull_request.base.sha }}"
 
           # Get new/modified implementation files
-          NEW_BACKEND_FILES=$(git diff --name-only --diff-filter=A $BASE_REF HEAD | grep -E '^backend/src/.+\.(ts|js)$' | grep -v '\.spec\.' | grep -v '\.test\.' || true)
-          NEW_FRONTEND_FILES=$(git diff --name-only --diff-filter=A $BASE_REF HEAD | grep -E '^frontend/src/.+\.(tsx?|jsx?)$' | grep -v '\.spec\.' | grep -v '\.test\.' || true)
+          NEW_BACKEND_FILES=$(git diff --name-only --diff-filter=A $BASE_REF HEAD | grep -E '^src/server/.+\.ts$' | grep -v '\.spec\.' | grep -v '\.test\.' || true)
+          NEW_FRONTEND_FILES=$(git diff --name-only --diff-filter=A $BASE_REF HEAD | grep -E '^src/(app|components|lib|store)/.+\.tsx?$' | grep -v '\.spec\.' | grep -v '\.test\.' || true)
 
           MISSING_TESTS=()
 

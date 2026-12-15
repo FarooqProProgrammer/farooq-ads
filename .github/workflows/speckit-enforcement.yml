@@ -47,8 +47,8 @@ jobs:
 
           # Get changed files
           CHANGED_FILES=$(git diff --name-only $BASE_REF HEAD || echo "")
-          BACKEND_CHANGES=$(echo "$CHANGED_FILES" | grep "^backend/src/" || true)
-          FRONTEND_CHANGES=$(echo "$CHANGED_FILES" | grep "^frontend/src/" || true)
+          BACKEND_CHANGES=$(echo "$CHANGED_FILES" | grep "^src/server/" || true)
+          FRONTEND_CHANGES=$(echo "$CHANGED_FILES" | grep -E "^src/(app|components|lib|store)/" || true)
 
           # If NO backend or frontend code changes, skip validation
           if [ -z "$BACKEND_CHANGES" ] && [ -z "$FRONTEND_CHANGES" ]; then
@@ -151,8 +151,8 @@ jobs:
               echo "   Skipping Speckit validation (but tests will still run)"
           fi
 
-  backend-tests:
-    name: Backend Tests
+  tests:
+    name: Lint, Types, Tests & Build
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
 
@@ -160,83 +160,33 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '18'
-          cache: 'npm'
-          cache-dependency-path: backend/package-lock.json
-
-      - name: Install backend dependencies
-        run: |
-          cd backend
-          npm ci
-
-      - name: Run backend tests (same command as pre-commit hook)
-        run: |
-          cd backend
-          npm test -- --passWithNoTests
-
-  frontend-tests:
-    name: Frontend Tests
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
-          cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
+          node-version: '22'
+          cache: 'pnpm'
 
-      - name: Install frontend dependencies
-        run: |
-          cd frontend
-          npm ci
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
-      - name: Run frontend tests (same command as pre-commit hook)
-        run: |
-          cd frontend
-          npm run test:run -- --passWithNoTests
+      - name: Lint
+        run: pnpm lint
 
-  build-validation:
-    name: Build Validation
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
+      - name: Type-check
+        run: pnpm typecheck
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - name: Tests with coverage (same command as pre-commit hook)
+        run: pnpm test:coverage
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '18'
-
-      - name: Install and build backend
-        run: |
-          cd backend
-          npm ci
-          npm run build
-
-      - name: Install and build frontend
-        run: |
-          cd frontend
-          npm ci
-          npm run build
-
-      - name: Validate builds succeeded
-        run: |
-          echo "✅ All builds completed successfully"
+      - name: Build
+        run: pnpm build
 
   summary:
     name: Enforcement Summary
     runs-on: ubuntu-latest
-    needs: [speckit-validation, backend-tests, frontend-tests]
+    needs: [speckit-validation, tests]
     if: always()
 
     steps:
@@ -246,8 +196,7 @@ jobs:
           echo "================================"
           echo ""
           echo "Speckit Validation: ${{ needs.speckit-validation.result }}"
-          echo "Backend Tests: ${{ needs.backend-tests.result }}"
-          echo "Frontend Tests: ${{ needs.frontend-tests.result }}"
+          echo "Tests: ${{ needs.tests.result }}"
           echo ""
 
           if [[ "${{ needs.speckit-validation.result }}" != "success" ]]; then
@@ -255,12 +204,12 @@ jobs:
             exit 1
           fi
 
-          if [[ "${{ needs.backend-tests.result }}" != "success" ]] && [[ "${{ needs.backend-tests.result }}" != "skipped" ]]; then
+          if [[ "${{ needs.tests.result }}" != "success" ]] && [[ "${{ needs.tests.result }}" != "skipped" ]]; then
             echo "❌ Backend tests failed"
             exit 1
           fi
 
-          if [[ "${{ needs.frontend-tests.result }}" != "success" ]] && [[ "${{ needs.frontend-tests.result }}" != "skipped" ]]; then
+          if [[ "${{ needs.tests.result }}" != "success" ]] && [[ "${{ needs.tests.result }}" != "skipped" ]]; then
             echo "❌ Frontend tests failed"
             exit 1
           fi
