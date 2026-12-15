@@ -52,9 +52,13 @@ export async function runFullSync(db: Db) {
     }
   }
 
+  const { generateBudgetRecommendations } = await import('./budget-rebalancer');
+  const budget = await generateBudgetRecommendations(db);
+
   return {
     campaigns: await total(campaigns),
     products: await total(products),
     recommendationsCreated: created,
+    budgetRecommendationsCreated: budget.created,
   };
 }

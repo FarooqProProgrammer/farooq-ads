@@ -6,6 +6,7 @@ import {
   BellRing,
   Lightbulb,
   LayoutDashboard,
+  Megaphone,
   MessageCircle,
   Palette,
   Scale,
@@ -24,6 +25,7 @@ interface SidebarProps {
 
 export const navItems = [
   { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, group: 'Overview' },
+  { title: 'Campaigns', href: '/campaigns', icon: Megaphone, group: 'Overview' },
   { title: 'Action Items', href: '/recommendations', icon: Target, group: 'Act' },
   { title: 'Opportunities', href: '/opportunities', icon: Lightbulb, group: 'Act' },
   { title: 'Workflow', href: '/workflow', icon: Workflow, group: 'Act' },

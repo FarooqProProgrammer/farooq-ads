@@ -43,6 +43,13 @@
       "when": 1797328032502,
       "tag": "0005_add_password_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1765810000000,
+      "tag": "0006_budget_rebalancer",
+      "breakpoints": true
     }
   ]
 }

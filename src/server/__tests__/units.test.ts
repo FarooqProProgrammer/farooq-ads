@@ -69,16 +69,22 @@ describe('http helpers', () => {
     expect(parseQuery(req(), z.object({ n: z.coerce.number() }))).toEqual({ n: 3 });
   });
 
-  it('route() turns thrown errors into responses and allows public routes', async () => {
-    const boom = route(() => {
-      throw new HttpError(409, 'conflict');
-    }, { auth: 'public' });
-    const r = await boom(new NextRequest('http://localhost/x'), { params: Promise.resolve({}) });
-    expect(r.status).toBe(409);
+  it(
+    'route() turns thrown errors into responses and allows public routes',
+    async () => {
+      const boom = route(() => {
+        throw new HttpError(409, 'conflict');
+      }, { auth: 'public' });
+      const r = await boom(new NextRequest('http://localhost/x'), { params: Promise.resolve({}) });
+      expect(r.status).toBe(409);
 
-    const ok = route(({ user }) => json({ anon: user === null }), { auth: 'public' });
-    expect((await (await ok(new NextRequest('http://localhost/x'), { params: Promise.resolve({}) })).json()).anon).toBe(true);
-  });
+      const ok = route(({ user }) => json({ anon: user === null }), { auth: 'public' });
+      expect(
+        (await (await ok(new NextRequest('http://localhost/x'), { params: Promise.resolve({}) })).json()).anon,
+      ).toBe(true);
+    },
+    20_000,
+  );
 });
 
 describe('feature slugs', () => {

@@ -32,7 +32,6 @@ export default function BudgetRebalancerPage() {
   const [recommendations, setRecommendations] = useState<BudgetRecommendation[]>([]);
   const [adjustments, setAdjustments] = useState<BudgetAdjustment[]>([]);
   const [loading, setLoading] = useState(true);
-
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -46,6 +45,8 @@ export default function BudgetRebalancerPage() {
         setAdjustments(adjs);
       } catch (error) {
         console.error('Error fetching budget data:', error);
+        setRecommendations([]);
+        setAdjustments([]);
       } finally {
         setLoading(false);
       }
@@ -75,14 +76,22 @@ export default function BudgetRebalancerPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Automate" title="AI Budget Rebalancer" description="Review and approve budget reallocation recommendations." />
+      <PageHeader
+        eyebrow="Automate"
+        title="AI Budget Rebalancer"
+        description="Review and approve budget reallocation recommendations."
+      />
 
       <section aria-labelledby="pending-h" className="space-y-4">
         <h2 id="pending-h" className="display text-xl font-medium">
           Pending Recommendations
         </h2>
         {recommendations.length === 0 ? (
-          <EmptyState icon={Scale} title="No pending recommendations" description="Budgets are balanced. New suggestions appear when ROAS shifts between platforms." />
+          <EmptyState
+            icon={Scale}
+            title="No pending recommendations"
+            description="Budgets are balanced. New suggestions appear when ROAS shifts between platforms."
+          />
         ) : (
           <ul className="space-y-3">
             {recommendations.map((rec, i) => (
@@ -91,14 +100,24 @@ export default function BudgetRebalancerPage() {
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 space-y-2">
                       <div className="flex items-center gap-2">
-                        <Badge variant="secondary" className="rounded-sm">{rec.platform}</Badge>
-                        <Badge variant="outline" className="rounded-sm">{rec.status}</Badge>
+                        <Badge variant="secondary" className="rounded-sm">
+                          {rec.platform}
+                        </Badge>
+                        <Badge variant="outline" className="rounded-sm">
+                          {rec.status}
+                        </Badge>
                       </div>
                       <p className="max-w-[64ch] text-sm">{rec.rationale}</p>
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="display num text-3xl font-medium leading-none">${Math.abs(rec.suggestedDelta)}</p>
-                      <p className={rec.suggestedDelta > 0 ? 'mt-1 text-xs font-semibold text-primary' : 'mt-1 text-xs font-semibold text-signal'}>
+                      <p
+                        className={
+                          rec.suggestedDelta > 0
+                            ? 'mt-1 text-xs font-semibold text-primary'
+                            : 'mt-1 text-xs font-semibold text-signal'
+                        }
+                      >
                         {rec.suggestedDelta > 0 ? 'Increase' : 'Decrease'}
                       </p>
                     </div>
@@ -126,16 +145,24 @@ export default function BudgetRebalancerPage() {
           {adjustments.slice(0, 10).map((adj) => (
             <div key={adj.id} className="flex items-center justify-between gap-4 px-5 py-3">
               <div className="flex items-center gap-3">
-                <Badge variant="secondary" className="rounded-sm">{adj.status}</Badge>
-                <span className="text-sm text-muted-foreground">{adj.autoApproved ? 'Auto-approved' : 'Manual approval'}</span>
+                <Badge variant="secondary" className="rounded-sm">
+                  {adj.status}
+                </Badge>
+                <span className="text-sm text-muted-foreground">
+                  {adj.autoApproved ? 'Auto-approved' : 'Manual approval'}
+                </span>
               </div>
               <div className="num text-right">
-                <p className="font-semibold">${adj.actualDelta}</p>
+                <p className="font-semibold">
+                  {adj.actualDelta >= 0 ? '+' : '−'}${Math.abs(adj.actualDelta)}
+                </p>
                 <p className="text-xs text-muted-foreground">{new Date(adj.createdAt).toLocaleDateString()}</p>
               </div>
             </div>
           ))}
-          {adjustments.length === 0 && <p className="px-5 py-8 text-center text-sm text-muted-foreground">No adjustments yet.</p>}
+          {adjustments.length === 0 && (
+            <p className="px-5 py-8 text-center text-sm text-muted-foreground">No adjustments yet.</p>
+          )}
         </Card>
       </section>
     </>

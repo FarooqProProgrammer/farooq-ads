@@ -447,6 +447,7 @@ omniads/
 - `GET /api/v1/dashboard/kpis?period=7d` - Get KPIs
 - `GET /api/v1/dashboard/roas-trends?period=30d` - Get ROAS trends
 - `GET /api/v1/dashboard/platform-summary?period=7d` - Platform summary
+- `GET /api/v1/dashboard/campaigns` - All campaigns (includes status)
 - `GET /api/v1/dashboard/campaigns/top` - Top campaigns
 - `GET /api/v1/dashboard/campaigns/bottom` - Bottom campaigns
 - `GET /api/v1/dashboard/insight` - AI global insight
@@ -466,7 +467,7 @@ omniads/
 - `GET /api/v1/budget-rebalancer/recommendations` - Get budget recommendations
 - `POST /api/v1/budget-rebalancer/recommendations/:id/approve` - Approve recommendation
 - `POST /api/v1/budget-rebalancer/recommendations/:id/reject` - Reject recommendation
-- `GET /api/v1/budget-rebalancer/history` - Get adjustment history
+- `GET /api/v1/budget-rebalancer/adjustments` - List recent budget adjustments
 
 ### Multi-Platform Opportunity Scorer (Feature 068)
 - `POST /api/v1/opportunity-scorer/campaigns/:id/score` - Score a campaign
