@@ -167,3 +167,55 @@ describe('budget rebalancer service', () => {
     }
   });
 });
+
+describe('budget rebalancer API', () => {
+  it('requires auth for GET recommendations', async () => {
+    const { GET } = await import('@/app/api/v1/budget-rebalancer/recommendations/route');
+    const { call } = await import('@/test/api-helpers');
+    expect((await call(GET)).status).toBe(401);
+  });
+
+  it('lists generated recommendations and supports approve/reject', async () => {
+    const { GET: listRecs } = await import('@/app/api/v1/budget-rebalancer/recommendations/route');
+    const { GET: listAdjs } = await import('@/app/api/v1/budget-rebalancer/adjustments/route');
+    const { POST: approve } = await import('@/app/api/v1/budget-rebalancer/recommendations/[id]/approve/route');
+    const { POST: reject } = await import('@/app/api/v1/budget-rebalancer/recommendations/[id]/reject/route');
+    const { call, signUp } = await import('@/test/api-helpers');
+    const { generateBudgetRecommendations } = await import('@/server/services/budget-rebalancer');
+    const { getDb } = await import('@/server/db');
+    const { campaigns } = await import('@/server/db/schema');
+
+    const user = await signUp('api-br@omniads.io');
+    const db = await getDb();
+    const now = new Date();
+    await db.insert(campaigns).values([
+      { platform: 'meta', name: 'M', externalId: 'm-api', date: now, investment: 1000, revenue: 4000, roas: 4, spent: 1000, status: 'active' },
+      { platform: 'tiktok', name: 'T', externalId: 't-api', date: now, investment: 500, revenue: 400, roas: 0.8, spent: 500, status: 'active' },
+    ]);
+    await generateBudgetRecommendations(db);
+
+    const listed = await call(listRecs, { token: user.token });
+    expect(listed.status).toBe(200);
+    expect(listed.body.length).toBeGreaterThanOrEqual(2);
+    expect(listed.body[0]).toHaveProperty('suggestedDelta');
+
+    const meta = listed.body.find((r: { platform: string }) => r.platform === 'meta');
+    const tiktok = listed.body.find((r: { platform: string }) => r.platform === 'tiktok');
+
+    const approved = await call(approve, { method: 'POST', token: user.token, params: { id: meta.id }, body: { userId: 'spoof' } });
+    expect(approved.status).toBe(200);
+    expect(approved.body.adjustment.status).toBe('DISPATCHED');
+
+    const adjs = await call(listAdjs, { token: user.token });
+    expect(adjs.status).toBe(200);
+    expect(adjs.body.some((a: { actualDelta: number }) => a.actualDelta === 200)).toBe(true);
+
+    const rejected = await call(reject, { method: 'POST', token: user.token, params: { id: tiktok.id } });
+    expect(rejected.status).toBe(200);
+    expect(rejected.body.status).toBe('REJECTED');
+
+    const pending = await call(listRecs, { token: user.token });
+    expect(pending.body.find((r: { id: string }) => r.id === meta.id)).toBeUndefined();
+    expect(pending.body.find((r: { id: string }) => r.id === tiktok.id)).toBeUndefined();
+  });
+});
