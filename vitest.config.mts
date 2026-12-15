@@ -11,6 +11,9 @@ export default defineConfig({
     // Component tests opt into jsdom with a `// @vitest-environment jsdom` pragma.
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // pglite applies every Drizzle migration on first getDb(); coverage + parallel files need headroom.
+    testTimeout: 20_000,
+    hookTimeout: 30_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

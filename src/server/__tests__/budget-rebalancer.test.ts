@@ -1,12 +1,64 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/server/db';
-import { budgetRecommendations } from '@/server/db/schema';
-import { resetDb } from '@/test/api-helpers';
+import {
+  budgetAdjustments,
+  budgetRecommendations,
+  campaigns,
+} from '@/server/db/schema';
+import {
+  approveRecommendation,
+  generateBudgetRecommendations,
+  listAdjustments,
+  listPendingRecommendations,
+  rejectRecommendation,
+} from '@/server/services/budget-rebalancer';
+import { HttpError } from '@/server/http';
+import { resetDb, signUp } from '@/test/api-helpers';
 
 beforeEach(async () => {
   await resetDb();
 });
+
+async function seedCampaigns() {
+  const db = await getDb();
+  const now = new Date();
+  await db.insert(campaigns).values([
+    {
+      platform: 'meta',
+      name: 'Meta High',
+      externalId: 'meta-1',
+      date: now,
+      investment: 1000,
+      revenue: 4000,
+      roas: 4.0,
+      spent: 1000,
+      status: 'active',
+    },
+    {
+      platform: 'google',
+      name: 'Google Mid',
+      externalId: 'google-1',
+      date: now,
+      investment: 800,
+      revenue: 2400,
+      roas: 3.0,
+      spent: 800,
+      status: 'active',
+    },
+    {
+      platform: 'tiktok',
+      name: 'TikTok Low',
+      externalId: 'tiktok-1',
+      date: now,
+      investment: 500,
+      revenue: 500,
+      roas: 1.0,
+      spent: 500,
+      status: 'active',
+    },
+  ]);
+}
 
 describe('budget rebalancer schema', () => {
   it('persists a budget recommendation row', async () => {
@@ -29,5 +81,89 @@ describe('budget rebalancer schema', () => {
     expect(found.platform).toBe('meta');
     expect(found.status).toBe('PENDING');
     expect(found.suggestedDelta).toBe(240);
+  });
+});
+
+describe('budget rebalancer service', () => {
+  it('generates increase for high-ROAS and decrease for low-ROAS platforms', async () => {
+    await seedCampaigns();
+    const db = await getDb();
+    const { created } = await generateBudgetRecommendations(db);
+    expect(created).toBeGreaterThanOrEqual(2);
+
+    const pending = await listPendingRecommendations(db);
+    const meta = pending.find((r) => r.platform === 'meta');
+    const tiktok = pending.find((r) => r.platform === 'tiktok');
+    expect(meta?.suggestedDelta).toBe(200); // 0.2 * 1000
+    expect(tiktok?.suggestedDelta).toBe(-100); // -0.2 * 500
+    expect(pending.find((r) => r.platform === 'google')).toBeUndefined();
+  });
+
+  it('does not duplicate PENDING for the same platform', async () => {
+    await seedCampaigns();
+    const db = await getDb();
+    await generateBudgetRecommendations(db);
+    const again = await generateBudgetRecommendations(db);
+    expect(again.created).toBe(0);
+    expect(await listPendingRecommendations(db)).toHaveLength(2);
+  });
+
+  it('does not recreate a platform the same UTC day after reject', async () => {
+    await seedCampaigns();
+    const db = await getDb();
+    await generateBudgetRecommendations(db);
+    const [tiktok] = (await listPendingRecommendations(db)).filter((r) => r.platform === 'tiktok');
+    await rejectRecommendation(db, tiktok.id);
+    const again = await generateBudgetRecommendations(db);
+    expect(again.created).toBe(0);
+    expect(await listPendingRecommendations(db)).toHaveLength(1);
+  });
+
+  it('approves into a DISPATCHED adjustment with session approvedBy', async () => {
+    await seedCampaigns();
+    const user = await signUp('approver@omniads.io');
+    const db = await getDb();
+    await generateBudgetRecommendations(db);
+    const [meta] = (await listPendingRecommendations(db)).filter((r) => r.platform === 'meta');
+    const result = await approveRecommendation(db, meta.id, user.id);
+    expect(result.recommendation.status).toBe('APPROVED');
+    expect(result.adjustment.status).toBe('DISPATCHED');
+    expect(result.adjustment.actualDelta).toBe(200);
+    expect(result.adjustment.autoApproved).toBe(false);
+    expect(result.adjustment.approvedBy).toBe(user.id);
+
+    const adjs = await listAdjustments(db);
+    expect(adjs[0]).toMatchObject({
+      status: 'DISPATCHED',
+      autoApproved: false,
+      actualDelta: 200,
+    });
+    expect(adjs[0].createdAt).toMatch(/T/);
+    expect(await listPendingRecommendations(db).then((r) => r.find((x) => x.id === meta.id))).toBeUndefined();
+  });
+
+  it('rejects without creating an adjustment', async () => {
+    await seedCampaigns();
+    const db = await getDb();
+    await generateBudgetRecommendations(db);
+    const [tiktok] = (await listPendingRecommendations(db)).filter((r) => r.platform === 'tiktok');
+    await rejectRecommendation(db, tiktok.id);
+    expect(await listAdjustments(db)).toHaveLength(0);
+    const [row] = await db
+      .select()
+      .from(budgetRecommendations)
+      .where(eq(budgetRecommendations.id, tiktok.id));
+    expect(row.status).toBe('REJECTED');
+  });
+
+  it('throws not-found style errors for missing approve/reject ids', async () => {
+    const db = await getDb();
+    await expect(approveRecommendation(db, 'missing', 'u1')).rejects.toBeInstanceOf(HttpError);
+    await expect(rejectRecommendation(db, 'missing')).rejects.toBeInstanceOf(HttpError);
+    try {
+      await approveRecommendation(db, 'missing', 'u1');
+    } catch (e) {
+      expect((e as HttpError).status).toBe(404);
+    }
   });
 });
