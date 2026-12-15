@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DollarSign } from 'lucide-react';
 import { ActionItemCard } from '@/components/dashboard/ActionItemCard';
@@ -12,9 +12,12 @@ import { Layout } from '@/components/layout/Layout';
 import { Navbar } from '@/components/layout/Navbar';
 import { Sidebar, navItems } from '@/components/layout/Sidebar';
 import { PageLoading } from '@/components/common/PageLoading';
-import { useAuthStore } from '@/store/auth.store';
 
 const nav = vi.hoisted(() => ({ pathname: '/dashboard' }));
+vi.mock('@clerk/nextjs', () => ({
+  UserButton: () => <div data-testid="user-button" />,
+  useUser: () => ({ user: { primaryEmailAddress: { emailAddress: 'me@omniads.io' } } }),
+}));
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname, useRouter: () => ({ replace: vi.fn() }) }));
 
 describe('ActionItemCard', () => {
@@ -94,46 +97,50 @@ describe('RoasTrendChart', () => {
 });
 
 describe('layout', () => {
-  it('Sidebar highlights the active route and closes on navigation', async () => {
+  it('Sidebar highlights the active route', () => {
     nav.pathname = '/workflow';
-    const onClose = vi.fn();
-    render(<Sidebar isOpen onClose={onClose} />);
+    render(<Sidebar />);
     expect(screen.getAllByRole('link')).toHaveLength(navItems.length);
     expect(screen.getByRole('link', { name: 'Workflow' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current');
-    await userEvent.click(screen.getByRole('link', { name: 'Dashboard' }));
-    expect(onClose).toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Close menu' }));
+  });
+
+  it('Sidebar opens as a sheet on mobile and closes on navigation', async () => {
+    nav.pathname = '/dashboard';
+    const onClose = vi.fn();
+    render(<Sidebar isOpen onClose={onClose} />);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('link', { name: 'Workflow' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  it('Sidebar can be hidden (mobile)', () => {
-    const { container } = render(<Sidebar isOpen={false} />);
-    expect(container.querySelector('aside')).toHaveClass('-translate-x-full');
+  it('Sidebar sheet stays closed by default', () => {
+    render(<Sidebar />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('Navbar shows the user and logs out', async () => {
-    const logout = vi.fn();
-    useAuthStore.setState({ user: { userId: 'u', email: 'me@omniads.io', role: 'USER' }, logout });
+  it('Navbar shows the Clerk user and opens the menu', async () => {
     const onMenuClick = vi.fn();
     render(<Navbar onMenuClick={onMenuClick} />);
     expect(screen.getByText('me@omniads.io')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /logout/i }));
-    expect(logout).toHaveBeenCalled();
+    expect(screen.getByTestId('user-button')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     expect(onMenuClick).toHaveBeenCalled();
   });
 
   it('Layout wires the menu button to the sidebar', async () => {
     nav.pathname = '/dashboard';
-    const { container } = render(
+    render(
       <Layout>
         <p>content</p>
       </Layout>,
     );
     expect(screen.getByText('content')).toBeInTheDocument();
-    expect(container.querySelector('aside')).toHaveClass('-translate-x-full');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
-    expect(container.querySelector('aside')).toHaveClass('translate-x-0');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });

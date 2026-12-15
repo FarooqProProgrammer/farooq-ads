@@ -1,15 +1,15 @@
 'use client';
 
-import { useAuthStore } from '@/store/auth.store';
+import { UserButton, useUser } from '@clerk/nextjs';
 import { Button } from '@/components/ui/button';
-import { LogOut, Menu } from 'lucide-react';
+import { Menu } from 'lucide-react';
 
 interface NavbarProps {
   onMenuClick?: () => void;
 }
 
 export function Navbar({ onMenuClick }: NavbarProps) {
-  const { user, logout } = useAuthStore();
+  const { user } = useUser();
 
   return (
     <nav className="border-b bg-white">
@@ -33,12 +33,9 @@ export function Navbar({ onMenuClick }: NavbarProps) {
 
         <div className="ml-auto flex items-center space-x-4">
           <div className="hidden md:block text-sm text-muted-foreground">
-            {user?.email}
+            {user?.primaryEmailAddress?.emailAddress}
           </div>
-          <Button variant="ghost" size="sm" onClick={logout}>
-            <LogOut className="mr-2 h-4 w-4" />
-            Logout
-          </Button>
+          <UserButton />
         </div>
       </div>
     </nav>

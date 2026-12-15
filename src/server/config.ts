@@ -17,9 +17,9 @@ const schema = z.object({
   DB_DATABASE: z.string().default('omniads'),
   AUTO_MIGRATE: bool.default(true),
 
-  // JWT
-  JWT_SECRET: z.string().default('change-this-secret-in-production'),
-  JWT_EXPIRES_IN: z.string().default('7d'),
+  // Auth is handled by Clerk (CLERK_SECRET_KEY / NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY are read by the SDK).
+  // Comma-separated emails that always get the ADMIN role (in addition to Clerk publicMetadata.role = "ADMIN").
+  ADMIN_EMAILS: z.string().default(''),
 
   // AI provider
   AI_PROVIDER: z.string().default('anthropic'),

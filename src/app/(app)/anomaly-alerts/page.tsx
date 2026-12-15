@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import apiClient from '@/lib/api-client';
-import { useAuthStore } from '@/store/auth.store';
+import { useAuth } from '@clerk/nextjs';
 
 interface AnomalyAlert {
   id: string;
@@ -31,7 +31,7 @@ const severityColor = (severity: string) =>
   })[severity] ?? 'bg-gray-100 text-gray-800';
 
 export default function AnomalyAlertsPage() {
-  const userId = useAuthStore((s) => s.user?.userId);
+  const { userId } = useAuth();
   const [alerts, setAlerts] = useState<AnomalyAlert[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('OPEN');

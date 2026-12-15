@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { call, resetDb } from '@/test/api-helpers';
+import { call, resetDb, signUp as signUpUser } from '@/test/api-helpers';
 import { getDb } from '@/server/db';
 import { appSettings } from '@/server/db/schema';
 import { decrypt, encrypt } from '@/server/crypto';
 import { getEffectiveSettings } from '@/server/services/app-settings';
 import { AICoreClient } from '@/server/services/ai-core';
-import { POST as register } from '@/app/api/v1/auth/register/route';
 import { GET as getSettings, PUT as putSettings } from '@/app/api/v1/settings/route';
 
 const anthropicCreate = vi.fn();
@@ -16,8 +15,7 @@ vi.mock('@anthropic-ai/sdk', () => ({
 }));
 
 async function signUp(email: string, role: 'USER' | 'ADMIN') {
-  const res = await call(register, { method: 'POST', body: { email, password: 'password123', role } });
-  return res.body.access_token as string;
+  return (await signUpUser(email, role)).token;
 }
 
 beforeEach(async () => {

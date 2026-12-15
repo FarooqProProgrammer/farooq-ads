@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { call, resetDb } from '@/test/api-helpers';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { clearAuthCache } from '@/server/auth';
+import { call, resetDb, signUp } from '@/test/api-helpers';
 import { getDb } from '@/server/db';
-import { aiAnalyses, tasks } from '@/server/db/schema';
+import { aiAnalyses, tasks, users } from '@/server/db/schema';
 import { GET as healthGet } from '@/app/health/route';
 import { GET as apiHealthGet } from '@/app/api/v1/health/route';
-import { POST as register } from '@/app/api/v1/auth/register/route';
-import { POST as login } from '@/app/api/v1/auth/login/route';
 import { GET as me } from '@/app/api/v1/auth/me/route';
 import { POST as sync } from '@/app/api/v1/sync/route';
 import { GET as kpis } from '@/app/api/v1/dashboard/kpis/route';
@@ -38,12 +38,6 @@ import {
   PUT as featurePut,
 } from '@/app/api/v1/[feature]/[id]/route';
 
-async function signUp(email: string, role: 'USER' | 'ADMIN' = 'USER') {
-  const res = await call(register, { method: 'POST', body: { email, password: 'password123', role } });
-  expect(res.status).toBe(201);
-  return { token: res.body.access_token as string, id: res.body.user.id as string };
-}
-
 beforeEach(async () => {
   await resetDb();
 });
@@ -55,29 +49,51 @@ describe('health', () => {
   });
 });
 
-describe('auth', () => {
-  it('registers, logs in, returns profile and rejects bad input', async () => {
-    const { token, id } = await signUp('alice@omniads.io');
-
-    const dup = await call(register, { method: 'POST', body: { email: 'alice@omniads.io', password: 'password123' } });
-    expect(dup.status).toBe(409);
-
-    const ok = await call(login, { method: 'POST', body: { email: 'alice@omniads.io', password: 'password123' } });
-    expect(ok.status).toBe(200);
-    expect(ok.body.access_token).toBeTruthy();
-    expect(ok.body.user.passwordHash).toBeUndefined();
-
-    const bad = await call(login, { method: 'POST', body: { email: 'alice@omniads.io', password: 'nope-nope' } });
-    expect(bad.status).toBe(401);
-
+describe('auth (Clerk)', () => {
+  it('creates the local user on first sight and returns the profile', async () => {
+    const { token, id } = await signUp('Alice@Omniads.io');
     const profile = await call(me, { token });
     expect(profile.body).toMatchObject({ userId: id, email: 'alice@omniads.io', role: 'USER' });
 
     expect((await call(me)).status).toBe(401);
-    expect((await call(me, { token: 'garbage' })).status).toBe(401);
+    expect((await call(me, { token: 'user_unknown' })).status).toBe(500);
+  });
 
-    const invalid = await call(register, { method: 'POST', body: { email: 'not-an-email', password: '123' } });
-    expect(invalid.status).toBe(422);
+  it('syncs the role from Clerk metadata and ADMIN_EMAILS, and links pre-existing rows', async () => {
+    const { token } = await signUp('boss@omniads.io', 'ADMIN');
+    expect((await call(me, { token })).body.role).toBe('ADMIN');
+
+    vi.stubEnv('ADMIN_EMAILS', ' Env@Omniads.io ,other@x.io');
+    const env = await signUp('env@omniads.io');
+    expect((await call(me, { token: env.token })).body.role).toBe('ADMIN');
+    vi.unstubAllEnvs();
+
+    // A row created before Clerk (same email, no clerk id) is adopted instead of duplicated.
+    const db = await getDb();
+    await db.insert(users).values({ email: 'legacy@omniads.io', role: 'USER' });
+    const legacy = await signUp('legacy@omniads.io');
+    const rows = await db.select().from(users).where(eq(users.email, 'legacy@omniads.io'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].clerkUserId).toBe(legacy.token);
+    expect(rows[0].id).toBe(legacy.id);
+  });
+
+  it('picks up a role change once the cache entry expires', async () => {
+    const { token } = await signUp('promo@omniads.io');
+    expect((await call(me, { token })).body.role).toBe('USER');
+    clearAuthCache();
+    await signUp('promo@omniads.io', 'ADMIN');
+    expect((await call(me, { token })).body.role).toBe('ADMIN');
+  });
+
+  it('rejects users without an email address', async () => {
+    (globalThis as unknown as { __clerkUsers: Map<string, unknown> }).__clerkUsers.set('user_noemail', {
+      id: 'user_noemail',
+      primaryEmailAddressId: null,
+      emailAddresses: [],
+      publicMetadata: {},
+    });
+    expect((await call(me, { token: 'user_noemail' })).status).toBe(401);
   });
 });
 

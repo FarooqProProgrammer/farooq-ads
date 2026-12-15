@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   // pglite is only used by the test-suite; keep it out of the server bundle.
-  serverExternalPackages: ['postgres', '@electric-sql/pglite', 'bcryptjs'],
+  serverExternalPackages: ['postgres', '@electric-sql/pglite'],
 };
 
 export default nextConfig;

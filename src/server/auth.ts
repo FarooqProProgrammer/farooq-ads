@@ -1,7 +1,8 @@
-import bcrypt from 'bcryptjs';
-import { jwtVerify, SignJWT } from 'jose';
+import { auth, clerkClient } from '@clerk/nextjs/server';
+import { eq } from 'drizzle-orm';
 import { getSettings } from '@/server/config';
-import type { UserRole } from '@/server/db/schema';
+import type { Db } from '@/server/db';
+import { users, type UserRole } from '@/server/db/schema';
 
 export interface AuthUser {
   userId: string;
@@ -9,42 +10,51 @@ export interface AuthUser {
   role: UserRole;
 }
 
-export const hashPassword = (password: string) => bcrypt.hash(password, 10);
-export const verifyPassword = (password: string, hash: string) => bcrypt.compare(password, hash);
+const CACHE_TTL_MS = 60_000;
+const cache = new Map<string, { expiresAt: number; user: AuthUser }>();
 
-/** Accepts "7d", "12h", "30m", "45s" (default: 7 days) and returns seconds. */
-export function parseExpiresIn(value: string): number {
-  const match = /^(\d+)\s*([dhms])$/i.exec(value.trim());
-  if (!match) return 7 * 86400;
-  const n = Number(match[1]);
-  return n * { d: 86400, h: 3600, m: 60, s: 1 }[match[2].toLowerCase() as 'd' | 'h' | 'm' | 's'];
+export function clearAuthCache() {
+  cache.clear();
 }
 
-const secretKey = () => new TextEncoder().encode(getSettings().JWT_SECRET);
+/**
+ * Resolves the signed-in Clerk user to the local `users` row (created on first sight).
+ * Role is ADMIN when Clerk publicMetadata.role is "ADMIN" or the email is listed in ADMIN_EMAILS.
+ */
+export async function getAuthUser(db: Db): Promise<AuthUser | null> {
+  const { userId: clerkId } = await auth();
+  if (!clerkId) return null;
 
-export async function createAccessToken(user: AuthUser): Promise<string> {
-  const { JWT_EXPIRES_IN } = getSettings();
-  return new SignJWT({ email: user.email, role: user.role })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setSubject(user.userId)
-    .setIssuedAt()
-    .setExpirationTime(`${parseExpiresIn(JWT_EXPIRES_IN)}s`)
-    .sign(secretKey());
-}
+  const hit = cache.get(clerkId);
+  if (hit && hit.expiresAt > Date.now()) return hit.user;
 
-/** Returns the authenticated user for a `Bearer <jwt>` header, or null if missing/invalid. */
-export async function verifyAuthHeader(header: string | null): Promise<AuthUser | null> {
-  const token = header?.match(/^Bearer\s+(.+)$/i)?.[1];
-  if (!token) return null;
-  try {
-    const { payload } = await jwtVerify(token, secretKey(), { algorithms: ['HS256'] });
-    if (!payload.sub) return null;
-    return {
-      userId: payload.sub,
-      email: String(payload.email ?? ''),
-      role: payload.role === 'ADMIN' ? 'ADMIN' : 'USER',
-    };
-  } catch {
-    return null;
+  const client = await clerkClient();
+  const cu = await client.users.getUser(clerkId);
+  const primary = cu.emailAddresses.find((e) => e.id === cu.primaryEmailAddressId) ?? cu.emailAddresses[0];
+  if (!primary) return null;
+  const email = primary.emailAddress.toLowerCase();
+
+  const adminEmails = getSettings()
+    .ADMIN_EMAILS.split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const role: UserRole = cu.publicMetadata?.role === 'ADMIN' || adminEmails.includes(email) ? 'ADMIN' : 'USER';
+
+  const [byClerk] = await db.select().from(users).where(eq(users.clerkUserId, clerkId));
+  let row = byClerk;
+  if (!row) {
+    // Link a pre-existing row with the same email, otherwise create one.
+    const [byEmail] = await db.select().from(users).where(eq(users.email, email));
+    if (byEmail) {
+      [row] = await db.update(users).set({ clerkUserId: clerkId, email, role }).where(eq(users.id, byEmail.id)).returning();
+    } else {
+      [row] = await db.insert(users).values({ clerkUserId: clerkId, email, role }).returning();
+    }
+  } else if (row.role !== role || row.email !== email) {
+    [row] = await db.update(users).set({ role, email }).where(eq(users.id, row.id)).returning();
   }
+
+  const user: AuthUser = { userId: row.id, email: row.email, role: row.role };
+  cache.set(clerkId, { expiresAt: Date.now() + CACHE_TTL_MS, user });
+  return user;
 }

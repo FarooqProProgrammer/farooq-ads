@@ -27,11 +27,21 @@ Domain endpoints the old UI pages call but the old backend never implemented (bu
 ## Addendum: In-app Settings (credentials from the UI)
 
 Admins can enter AI keys and ad-platform tokens (Google Ads, Meta Ads, TikTok Ads, WhatsApp) from `/settings`
-instead of Vercel/Docker env vars. `DATABASE_URL` and `JWT_SECRET` stay env-only (needed before the DB is reachable).
+instead of Vercel/Docker env vars. `DATABASE_URL` and the Clerk keys stay env-only (needed before the DB is reachable).
 
-- Storage: `app_settings` table, values AES-256-GCM encrypted (key = `SETTINGS_ENCRYPTION_KEY`, falling back to `JWT_SECRET`;
+- Storage: `app_settings` table, values AES-256-GCM encrypted (key = `SETTINGS_ENCRYPTION_KEY`, falling back to legacy `JWT_SECRET`;
   rotating the key makes saved values unreadable and they are ignored).
 - API: `GET/PUT /api/v1/settings`, ADMIN only. Secrets are never returned, only `configured`, `source` (`ui|env|unset`) and a masked hint.
   Only keys in `src/server/settings-registry.ts` are accepted (422 otherwise). Empty/null clears a value.
 - Precedence: UI value > environment variable > default. The AI client reads the effective settings per request.
 - Ad-platform tokens are stored and shown but no ad-sync consumes them yet.
+
+## Addendum: Clerk authentication + shadcn-only UI
+
+- Auth is Clerk only (`@clerk/nextjs`): `<ClerkProvider>`, `src/proxy.ts` (`clerkMiddleware`, protects pages; `/api`, `/health`, `/sign-in`, `/sign-up` are public at the proxy and API routes answer 401 JSON themselves),
+  `/sign-in` and `/sign-up` pages, `<UserButton>` in the navbar. The custom JWT/bcrypt stack, `/auth/register|login`, the login page and the Zustand auth store are removed.
+- `route()` resolves the Clerk session (`auth()`) to a local `users` row (`clerk_user_id`, created/linked on first sight, 60s cache). Role = ADMIN when
+  Clerk `publicMetadata.role === "ADMIN"` or the email is in `ADMIN_EMAILS`. This also closes the old open ADMIN self-registration hole.
+- Migrations 0002/0003 drop `users.password_hash` and add `users.clerk_user_id` (unique).
+- UI uses shadcn/ui components only (installed via the shadcn CLI: alert, alert-dialog, avatar, badge, button, card, checkbox, dialog, dropdown-menu, input, label,
+  progress, scroll-area, select, separator, sheet, skeleton, switch, table, tabs, textarea, tooltip). Mobile nav is a shadcn `Sheet`; the settings page uses `Select`, `Alert`, `Button`.

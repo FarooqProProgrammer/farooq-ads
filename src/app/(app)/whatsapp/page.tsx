@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import apiClient from '@/lib/api-client';
 import { cn } from '@/lib/utils';
-import { useAuthStore } from '@/store/auth.store';
+import { useAuth } from '@clerk/nextjs';
 
 interface WhatsAppSubscription {
   optedIn: boolean;
@@ -24,7 +24,7 @@ interface WhatsAppMessage {
 }
 
 export default function WhatsAppPage() {
-  const userId = useAuthStore((s) => s.user?.userId);
+  const { userId } = useAuth();
   const [subscription, setSubscription] = useState<WhatsAppSubscription | null>(null);
   const [conversations, setConversations] = useState<WhatsAppMessage[]>([]);
   const [loading, setLoading] = useState(true);

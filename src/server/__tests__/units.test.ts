@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { createAccessToken, hashPassword, parseExpiresIn, verifyAuthHeader, verifyPassword } from '@/server/auth';
 import { getSettings } from '@/server/config';
 import { closeDb, getDb } from '@/server/db';
 import { daysInPeriod, parsePeriod, safeRoas } from '@/server/services/dashboard';
@@ -11,42 +10,6 @@ import { isFeatureSlug } from '@/server/features';
 import { resetDb } from '@/test/api-helpers';
 
 afterEach(() => vi.unstubAllEnvs());
-
-describe('auth helpers', () => {
-  it('parses expiry strings', () => {
-    expect(parseExpiresIn('7d')).toBe(604800);
-    expect(parseExpiresIn('12h')).toBe(43200);
-    expect(parseExpiresIn('30m')).toBe(1800);
-    expect(parseExpiresIn('45s')).toBe(45);
-    expect(parseExpiresIn('garbage')).toBe(604800);
-  });
-
-  it('hashes and verifies passwords', async () => {
-    const hash = await hashPassword('secret123');
-    expect(hash).not.toContain('secret123');
-    expect(await verifyPassword('secret123', hash)).toBe(true);
-    expect(await verifyPassword('other', hash)).toBe(false);
-  });
-
-  it('round-trips tokens and rejects malformed or foreign ones', async () => {
-    const token = await createAccessToken({ userId: 'u1', email: 'a@b.co', role: 'ADMIN' });
-    expect(await verifyAuthHeader(`Bearer ${token}`)).toEqual({ userId: 'u1', email: 'a@b.co', role: 'ADMIN' });
-    expect(await verifyAuthHeader(null)).toBeNull();
-    expect(await verifyAuthHeader('Basic abc')).toBeNull();
-    expect(await verifyAuthHeader('Bearer nope')).toBeNull();
-
-    vi.stubEnv('JWT_SECRET', 'a-different-secret');
-    expect(await verifyAuthHeader(`Bearer ${token}`)).toBeNull();
-  });
-
-  it('rejects expired tokens', async () => {
-    vi.stubEnv('JWT_EXPIRES_IN', '1s');
-    const token = await createAccessToken({ userId: 'u1', email: 'a@b.co', role: 'USER' });
-    vi.stubEnv('JWT_EXPIRES_IN', '7d');
-    await new Promise((r) => setTimeout(r, 2100));
-    expect(await verifyAuthHeader(`Bearer ${token}`)).toBeNull();
-  });
-});
 
 describe('config', () => {
   it('builds the database URL from parts, escaping credentials', () => {

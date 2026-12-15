@@ -2,9 +2,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useAuthStore } from '@/store/auth.store';
 import AppLayout from '@/app/(app)/layout';
-import LoginPage from '@/app/login/page';
+import SignInPage from '@/app/sign-in/[[...sign-in]]/page';
+import SignUpPage from '@/app/sign-up/[[...sign-up]]/page';
 import Home from '@/app/page';
 import DashboardPage from '@/app/(app)/dashboard/page';
 import RecommendationsPage from '@/app/(app)/recommendations/page';
@@ -32,7 +32,13 @@ vi.mock('@/lib/api-client', () => ({
   default: { get: h.get, post: h.post, put: h.put },
   apiClient: { get: h.get, post: h.post, put: h.put },
   ApiError: h.ApiError,
-  TOKEN_KEY: 'token',
+}));
+vi.mock('@clerk/nextjs', () => ({
+  useAuth: () => ({ userId: 'u1' }),
+  useUser: () => ({ user: { primaryEmailAddress: { emailAddress: 'me@omniads.io' } } }),
+  UserButton: () => <div data-testid="user-button" />,
+  SignIn: () => <div data-testid="sign-in" />,
+  SignUp: () => <div data-testid="sign-up" />,
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: h.replace }),
@@ -51,14 +57,11 @@ function routes(map: Record<string, unknown>) {
   });
 }
 
-const signedIn = { userId: 'u1', email: 'me@omniads.io', role: 'USER' as const };
-
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   h.post.mockResolvedValue({});
   h.put.mockResolvedValue({});
-  useAuthStore.setState({ user: signedIn, token: 't', isAuthenticated: true, hydrated: true, checkAuth: vi.fn().mockResolvedValue(undefined) });
 });
 
 describe('Home', () => {
@@ -68,65 +71,21 @@ describe('Home', () => {
   });
 });
 
-describe('AppLayout (auth guard)', () => {
-  it('shows a loader until the session is verified', () => {
-    useAuthStore.setState({ hydrated: false, isAuthenticated: false });
-    render(<AppLayout>secret</AppLayout>);
-    expect(screen.getByRole('status')).toBeInTheDocument();
-    expect(screen.queryByText('secret')).not.toBeInTheDocument();
-    expect(h.replace).not.toHaveBeenCalled();
-  });
-
-  it('redirects anonymous users to /login', async () => {
-    useAuthStore.setState({ hydrated: true, isAuthenticated: false });
-    render(<AppLayout>secret</AppLayout>);
-    await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/login'));
-    expect(screen.queryByText('secret')).not.toBeInTheDocument();
-  });
-
-  it('renders the app shell for authenticated users', () => {
-    const checkAuth = vi.fn().mockResolvedValue(undefined);
-    useAuthStore.setState({ checkAuth });
+describe('AppLayout', () => {
+  it('renders the app shell around the page', () => {
     render(<AppLayout>secret</AppLayout>);
     expect(screen.getByText('secret')).toBeInTheDocument();
-    expect(checkAuth).toHaveBeenCalled();
-    expect(h.replace).not.toHaveBeenCalled();
+    expect(screen.getByTestId('user-button')).toBeInTheDocument();
   });
 });
 
-describe('LoginPage', () => {
-  const submit = async (email = 'a@b.co', password = 'pw') => {
-    render(<LoginPage />);
-    await userEvent.type(screen.getByLabelText('Email'), email);
-    await userEvent.type(screen.getByLabelText('Password'), password);
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-  };
-
-  it('signs in and goes to the dashboard', async () => {
-    const login = vi.fn().mockResolvedValue(undefined);
-    useAuthStore.setState({ login });
-    await submit();
-    expect(login).toHaveBeenCalledWith('a@b.co', 'pw');
-    await waitFor(() => expect(h.replace).toHaveBeenCalledWith('/dashboard'));
-  });
-
-  it('shows a generic message for bad credentials', async () => {
-    useAuthStore.setState({ login: vi.fn().mockRejectedValue(new h.ApiError(401, 'Invalid credentials')) });
-    await submit();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid credentials');
-    expect(h.replace).not.toHaveBeenCalled();
-  });
-
-  it('surfaces other API errors and falls back for unknown failures', async () => {
-    useAuthStore.setState({ login: vi.fn().mockRejectedValueOnce(new h.ApiError(422, 'bad email')) });
-    await submit();
-    expect(await screen.findByRole('alert')).toHaveTextContent('bad email');
-  });
-
-  it('handles non-API errors', async () => {
-    useAuthStore.setState({ login: vi.fn().mockRejectedValue(new TypeError('network')) });
-    await submit();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid credentials');
+describe('auth pages (Clerk)', () => {
+  it('renders the Clerk sign-in and sign-up components', () => {
+    const { unmount } = render(<SignInPage />);
+    expect(screen.getByTestId('sign-in')).toBeInTheDocument();
+    unmount();
+    render(<SignUpPage />);
+    expect(screen.getByTestId('sign-up')).toBeInTheDocument();
   });
 });
 
@@ -423,7 +382,8 @@ describe('SettingsPage', () => {
     expect(save.disabled).toBe(true);
 
     await userEvent.type(screen.getByLabelText('Anthropic model'), '-x');
-    await userEvent.selectOptions(screen.getByLabelText('Provider'), 'openai');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Provider' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'openai' }));
     await userEvent.type(screen.getByLabelText('Anthropic API key'), 'sk-new');
     await userEvent.click(screen.getByRole('button', { name: 'Remove saved value' }));
     expect(screen.getByText('will clear')).toBeTruthy();

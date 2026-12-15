@@ -3,17 +3,9 @@ import {
   RECOMMENDATION_PRIORITIES,
   RECOMMENDATION_STATUSES,
   TASK_STATUSES,
-  USER_ROLES,
 } from '@/server/db/schema';
 
 const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
-
-export const registerSchema = z.object({
-  email: z.email(),
-  password: z.string().min(6),
-  role: z.enum(USER_ROLES).default('USER'),
-});
-export const loginSchema = z.object({ email: z.email(), password: z.string() });
 
 export const periodQuery = z.object({ period: z.string().default('7d') });
 export const roasTrendQuery = z.object({ period: z.string().default('30d') });

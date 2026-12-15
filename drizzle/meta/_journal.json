@@ -15,6 +15,20 @@
       "when": 1797327143489,
       "tag": "0001_whole_colossus",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797327486813,
+      "tag": "0002_drop_password_hash",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797327487468,
+      "tag": "0003_add_clerk_user_id",
+      "breakpoints": true
     }
   ]
 }

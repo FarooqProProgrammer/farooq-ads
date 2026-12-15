@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import apiClient from '@/lib/api-client';
-import { useAuthStore } from '@/store/auth.store';
+import { useAuth } from '@clerk/nextjs';
 
 interface BudgetRecommendation {
   id: string;
@@ -25,7 +25,7 @@ interface BudgetAdjustment {
 }
 
 export default function BudgetRebalancerPage() {
-  const userId = useAuthStore((s) => s.user?.userId);
+  const { userId } = useAuth();
   const [recommendations, setRecommendations] = useState<BudgetRecommendation[]>([]);
   const [adjustments, setAdjustments] = useState<BudgetAdjustment[]>([]);
   const [loading, setLoading] = useState(true);

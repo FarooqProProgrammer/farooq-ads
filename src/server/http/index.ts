@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { ZodError, type ZodType } from 'zod';
-import { verifyAuthHeader, type AuthUser } from '@/server/auth';
+import { getAuthUser, type AuthUser } from '@/server/auth';
 import { getDb, type Db } from '@/server/db';
 
 /** Error carrying an HTTP status; rendered as `{ "detail": message }` (FastAPI-compatible). */
@@ -77,13 +77,12 @@ export function route<P extends Record<string, string>>(
   const auth = options.auth ?? 'user';
   return async (req: NextRequest, ctx: RouteCtx<P>): Promise<Response> => {
     try {
-      const user = await verifyAuthHeader(req.headers.get('authorization'));
+      const db = await getDb();
+      const user = auth === 'public' ? null : await getAuthUser(db);
       if (auth !== 'public') {
-        if (!req.headers.get('authorization')) throw new HttpError(401, 'Missing authorization token');
-        if (!user) throw new HttpError(401, 'Invalid or expired token');
+        if (!user) throw new HttpError(401, 'Not authenticated');
         if (auth === 'admin' && user.role !== 'ADMIN') throw new HttpError(403, 'Admin role required');
       }
-      const db = await getDb();
       const params = (ctx?.params ? await ctx.params : {}) as P;
       return await handler({ req, db, params, user: user as AuthUser });
     } catch (err) {

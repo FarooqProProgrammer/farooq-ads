@@ -1,5 +1,3 @@
-export const TOKEN_KEY = 'token';
-
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -17,12 +15,10 @@ function errorMessage(body: unknown, fallback: string): string {
 }
 
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
-  const token = typeof window === 'undefined' ? null : window.localStorage.getItem(TOKEN_KEY);
   const res = await fetch(url, {
     method,
     headers: {
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
@@ -31,12 +27,11 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   const data = text ? JSON.parse(text) : null;
 
   if (!res.ok) {
-    // An expired/invalid session on an authenticated call sends the user back to the login screen.
-    if (res.status === 401 && token && typeof window !== 'undefined') {
-      window.localStorage.removeItem(TOKEN_KEY);
+    // The Clerk session cookie is sent automatically; a 401 means the session ended.
+    if (res.status === 401 && typeof window !== 'undefined') {
       // Full reload on purpose: it also resets all in-memory client state.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.href = '/login';
+      window.location.href = '/sign-in';
     }
     throw new ApiError(res.status, errorMessage(data, res.statusText || 'Request failed'));
   }

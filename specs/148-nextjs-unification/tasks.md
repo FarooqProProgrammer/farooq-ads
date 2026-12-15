@@ -15,3 +15,5 @@
 - [ ] T13 Update remaining docs (README deep-dive, DOCKER.md details, constitution stack table) for the new stack
 - [ ] T14 Build the Docker image in an environment with a Docker daemon
 - [x] T15 In-app Settings: `app_settings` table + migration 0001, encrypted store, `/api/v1/settings`, `/settings` page, AI client override, tests
+- [x] T16 Install shadcn components via CLI; replace raw select/button/p-alert with shadcn components
+- [x] T17 Replace JWT auth with Clerk (proxy, sign-in/up, local user mapping, migrations 0002/0003, tests)

@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 
-/** 32-byte key from SETTINGS_ENCRYPTION_KEY, falling back to JWT_SECRET. */
+/** 32-byte key from SETTINGS_ENCRYPTION_KEY, falling back to legacy JWT_SECRET. */
 function key(): Buffer {
   const secret = process.env.SETTINGS_ENCRYPTION_KEY || process.env.JWT_SECRET || 'change-this-secret-in-production';
   return createHash('sha256').update(secret).digest();

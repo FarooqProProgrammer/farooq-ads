@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import apiClient, { ApiError } from '@/lib/api-client';
 
 interface SettingView {
@@ -78,9 +80,9 @@ export default function SettingsPage() {
     return (
       <div className="space-y-2">
         <h1 className="text-2xl font-bold">Settings</h1>
-        <p role="alert" className="text-sm text-red-600">
-          {error ?? 'Settings unavailable'}
-        </p>
+        <Alert variant="destructive">
+          <AlertDescription>{error ?? 'Settings unavailable'}</AlertDescription>
+        </Alert>
       </div>
     );
   }
@@ -117,19 +119,21 @@ export default function SettingsPage() {
                       </Badge>
                     </div>
                     {s.options ? (
-                      <select
-                        id={s.key}
-                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                      <Select
                         value={draft[s.key] ?? s.display ?? ''}
-                        onChange={(e) => setDraft({ ...draft, [s.key]: e.target.value })}
+                        onValueChange={(v) => setDraft({ ...draft, [s.key]: v })}
                       >
-                        <option value="">(default)</option>
-                        {s.options.map((o) => (
-                          <option key={o} value={o}>
-                            {o}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger id={s.key} aria-label={s.label}>
+                          <SelectValue placeholder="(default)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {s.options.map((o) => (
+                            <SelectItem key={o} value={o}>
+                              {o}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     ) : (
                       <Input
                         id={s.key}
@@ -148,9 +152,11 @@ export default function SettingsPage() {
                       />
                     )}
                     {s.source === 'ui' && !isCleared && (
-                      <button
+                      <Button
                         type="button"
-                        className="text-xs text-red-600 hover:underline"
+                        variant="link"
+                        size="sm"
+                        className="h-auto p-0 text-xs text-destructive"
                         onClick={() => {
                           const rest = { ...draft };
                           delete rest[s.key];
@@ -159,7 +165,7 @@ export default function SettingsPage() {
                         }}
                       >
                         Remove saved value
-                      </button>
+                      </Button>
                     )}
                   </div>
                 );
@@ -169,11 +175,15 @@ export default function SettingsPage() {
       ))}
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
-          {error}
-        </p>
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
-      {saved && <p className="text-sm text-green-700">Settings saved.</p>}
+      {saved && (
+        <Alert>
+          <AlertDescription>Settings saved.</AlertDescription>
+        </Alert>
+      )}
       <Button onClick={save} disabled={!dirty || saving}>
         {saving ? 'Saving…' : 'Save settings'}
       </Button>

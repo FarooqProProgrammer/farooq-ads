@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import apiClient, { ApiError, TOKEN_KEY } from '@/lib/api-client';
+import apiClient, { ApiError } from '@/lib/api-client';
 import { cn, formatCurrency, formatNumber, formatPercentage } from '@/lib/utils';
 
 describe('utils', () => {
@@ -21,21 +21,19 @@ describe('apiClient', () => {
 
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock);
-    window.localStorage.clear();
   });
   afterEach(() => {
     fetchMock.mockReset();
     vi.unstubAllGlobals();
   });
 
-  it('sends JSON and the bearer token and parses the response', async () => {
-    window.localStorage.setItem(TOKEN_KEY, 'tok');
+  it('sends JSON (cookie-based session) and parses the response', async () => {
     reply(200, { ok: true });
     expect(await apiClient.post('/api/x', { a: 1 })).toEqual({ ok: true });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('/api/x');
     expect(init.method).toBe('POST');
-    expect(init.headers).toMatchObject({ Authorization: 'Bearer tok', 'Content-Type': 'application/json' });
+    expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
     expect(init.body).toBe('{"a":1}');
   });
 
@@ -59,20 +57,13 @@ describe('apiClient', () => {
     await expect(apiClient.get('/api/z')).rejects.toBeInstanceOf(ApiError);
   });
 
-  it('clears the token on 401 for authenticated calls', async () => {
-    window.localStorage.setItem(TOKEN_KEY, 'expired');
+  it('sends the user to sign-in on 401', async () => {
     const hrefSet = vi.fn();
     const original = window.location;
     Object.defineProperty(window, 'location', { configurable: true, value: { set href(v: string) { hrefSet(v); } } });
-    reply(401, { detail: 'Invalid or expired token' });
+    reply(401, { detail: 'Not authenticated' });
     await expect(apiClient.get('/api/me')).rejects.toMatchObject({ status: 401 });
-    expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull();
-    expect(hrefSet).toHaveBeenCalledWith('/login');
+    expect(hrefSet).toHaveBeenCalledWith('/sign-in');
     Object.defineProperty(window, 'location', { configurable: true, value: original });
-  });
-
-  it('does not redirect for unauthenticated 401s (e.g. a failed login)', async () => {
-    reply(401, { detail: 'Invalid credentials' });
-    await expect(apiClient.post('/api/v1/auth/login', {})).rejects.toThrow('Invalid credentials');
   });
 });
