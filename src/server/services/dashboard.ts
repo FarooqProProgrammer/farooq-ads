@@ -24,6 +24,27 @@ const inPeriod = (period: string) => {
 export const campaignsInPeriod = (db: Db, period: string) =>
   db.select().from(campaigns).where(inPeriod(period));
 
+function serializeCampaignRow(c: typeof campaigns.$inferSelect) {
+  return {
+    id: c.id,
+    name: c.name,
+    platform: c.platform,
+    investment: c.investment,
+    revenue: c.revenue,
+    roas: c.roas,
+    status: c.status ?? 'unknown',
+  };
+}
+
+export async function listAllCampaigns(db: Db, period: string) {
+  const rows = await db
+    .select()
+    .from(campaigns)
+    .where(inPeriod(period))
+    .orderBy(desc(campaigns.roas), asc(campaigns.name));
+  return rows.map(serializeCampaignRow);
+}
+
 export async function rankedCampaigns(db: Db, period: string, limit: number, dir: 'top' | 'bottom') {
   const rows = await db
     .select()
@@ -31,14 +52,10 @@ export async function rankedCampaigns(db: Db, period: string, limit: number, dir
     .where(inPeriod(period))
     .orderBy(dir === 'top' ? desc(campaigns.roas) : asc(campaigns.roas))
     .limit(limit);
-  return rows.map((c) => ({
-    id: c.id,
-    name: c.name,
-    platform: c.platform,
-    investment: c.investment,
-    revenue: c.revenue,
-    roas: c.roas,
-  }));
+  return rows.map((c) => {
+    const { status: _status, ...summary } = serializeCampaignRow(c);
+    return summary;
+  });
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;

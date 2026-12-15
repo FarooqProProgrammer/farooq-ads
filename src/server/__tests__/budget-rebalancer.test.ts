@@ -108,6 +108,64 @@ describe('budget rebalancer service', () => {
     expect(await listPendingRecommendations(db)).toHaveLength(2);
   });
 
+  it('ignores non-active campaigns when generating recommendations', async () => {
+    const db = await getDb();
+    const now = new Date();
+    await db.insert(campaigns).values([
+      {
+        platform: 'meta',
+        name: 'Paused Low',
+        externalId: 'meta-paused',
+        date: now,
+        investment: 2000,
+        revenue: 2000,
+        roas: 1.0,
+        spent: 2000,
+        status: 'paused',
+      },
+      {
+        platform: 'meta',
+        name: 'Active High',
+        externalId: 'meta-active',
+        date: now,
+        investment: 1000,
+        revenue: 4000,
+        roas: 4.0,
+        spent: 1000,
+        status: 'active',
+      },
+    ]);
+    const { created } = await generateBudgetRecommendations(db);
+    expect(created).toBe(1);
+    const pending = await listPendingRecommendations(db);
+    expect(pending).toHaveLength(1);
+    expect(pending[0].platform).toBe('meta');
+    expect(pending[0].suggestedDelta).toBe(200);
+  });
+
+  it('expires stale pending recommendations and blocks approval', async () => {
+    const db = await getDb();
+    const past = new Date(Date.now() - 86_400_000);
+    const [rec] = await db
+      .insert(budgetRecommendations)
+      .values({
+        platform: 'meta',
+        status: 'PENDING',
+        rationale: 'Expired',
+        suggestedDelta: 50,
+        expiresAt: past,
+      })
+      .returning();
+
+    expect(await listPendingRecommendations(db)).toHaveLength(0);
+    const [row] = await db
+      .select()
+      .from(budgetRecommendations)
+      .where(eq(budgetRecommendations.id, rec.id));
+    expect(row.status).toBe('EXPIRED');
+    await expect(approveRecommendation(db, rec.id, 'user-1')).rejects.toBeInstanceOf(HttpError);
+  });
+
   it('does not recreate a platform the same UTC day after reject', async () => {
     await seedCampaigns();
     const db = await getDb();
@@ -205,6 +263,10 @@ describe('budget rebalancer API', () => {
     const approved = await call(approve, { method: 'POST', token: user.token, params: { id: meta.id }, body: { userId: 'spoof' } });
     expect(approved.status).toBe(200);
     expect(approved.body.adjustment.status).toBe('DISPATCHED');
+
+    const [adjRow] = await db.select().from(budgetAdjustments);
+    expect(adjRow.approvedBy).toBe(user.id);
+    expect(adjRow.approvedBy).not.toBe('spoof');
 
     const adjs = await call(listAdjs, { token: user.token });
     expect(adjs.status).toBe(200);

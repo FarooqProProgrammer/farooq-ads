@@ -79,7 +79,7 @@ export async function listAdjustments(db: Db, limit = 50) {
 export async function generateBudgetRecommendations(db: Db): Promise<{ created: number }> {
   await expireStaleRecommendations(db);
 
-  const campaignRows = await db.select().from(campaigns);
+  const campaignRows = await db.select().from(campaigns).where(eq(campaigns.status, 'active'));
   if (campaignRows.length === 0) return { created: 0 };
 
   type Agg = { spent: number; roasSum: number; roasWeight: number };
@@ -141,13 +141,21 @@ export async function generateBudgetRecommendations(db: Db): Promise<{ created: 
 }
 
 export async function approveRecommendation(db: Db, id: string, approvedBy: string) {
+  await expireStaleRecommendations(db);
+  const now = new Date();
   const [rec] = await db
     .select()
     .from(budgetRecommendations)
     .where(eq(budgetRecommendations.id, id));
   if (!rec || rec.status !== 'PENDING') throw notFound('Item');
+  if (rec.expiresAt && rec.expiresAt < now) {
+    await db
+      .update(budgetRecommendations)
+      .set({ status: 'EXPIRED' })
+      .where(eq(budgetRecommendations.id, id));
+    throw notFound('Item');
+  }
 
-  const now = new Date();
   const [recommendation] = await db
     .update(budgetRecommendations)
     .set({ status: 'APPROVED' })

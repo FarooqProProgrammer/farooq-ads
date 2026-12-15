@@ -153,7 +153,9 @@ export default function BudgetRebalancerPage() {
                 </span>
               </div>
               <div className="num text-right">
-                <p className="font-semibold">${adj.actualDelta}</p>
+                <p className="font-semibold">
+                  {adj.actualDelta >= 0 ? '+' : '−'}${Math.abs(adj.actualDelta)}
+                </p>
                 <p className="text-xs text-muted-foreground">{new Date(adj.createdAt).toLocaleDateString()}</p>
               </div>
             </div>

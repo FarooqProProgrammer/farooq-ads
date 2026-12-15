@@ -45,6 +45,10 @@ export interface CampaignSummary {
   roas: number;
 }
 
+export interface CampaignListItem extends CampaignSummary {
+  status: string;
+}
+
 export interface Recommendation {
   id: string;
   type: string;

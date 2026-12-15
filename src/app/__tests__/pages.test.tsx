@@ -7,6 +7,7 @@ import LoginPage from '@/app/(auth)/login/page';
 import RegisterPage from '@/app/(auth)/register/page';
 import Home from '@/app/page';
 import DashboardPage from '@/app/(app)/dashboard/page';
+import CampaignsPage from '@/app/(app)/campaigns/page';
 import RecommendationsPage from '@/app/(app)/recommendations/page';
 import OpportunitiesPage from '@/app/(app)/opportunities/page';
 import WorkflowPage from '@/app/(app)/workflow/page';
@@ -241,6 +242,24 @@ describe('WorkflowPage', () => {
   });
 });
 
+describe('CampaignsPage', () => {
+  it('lists campaigns with status and period filter', async () => {
+    routes({
+      '/api/v1/dashboard/campaigns?period=7d': [
+        { id: 'c1', name: 'Alpha', platform: 'meta', investment: 100, revenue: 400, roas: 4, status: 'active' },
+        { id: 'c2', name: 'Beta', platform: 'google', investment: 50, revenue: 25, roas: 0.5, status: 'paused' },
+      ],
+    });
+    render(<CampaignsPage />);
+    expect(await screen.findByText('Alpha')).toBeInTheDocument();
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
+    expect(screen.getByText('Paused')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '30 days' }));
+    expect(h.get).toHaveBeenCalledWith('/api/v1/dashboard/campaigns?period=30d');
+  });
+});
+
 describe('BudgetRebalancerPage', () => {
   it('approves and rejects recommendations', async () => {
     routes({
@@ -249,8 +268,8 @@ describe('BudgetRebalancerPage', () => {
         { id: 'r2', platform: 'google', status: 'PENDING', rationale: 'Cut spend', suggestedDelta: -100 },
       ],
       '/api/v1/budget-rebalancer/adjustments': [
-        { id: 'a1', status: 'APPLIED', autoApproved: true, actualDelta: 50, createdAt: '2026-01-02T00:00:00Z' },
-        { id: 'a2', status: 'APPLIED', autoApproved: false, actualDelta: 10, createdAt: '2026-01-03T00:00:00Z' },
+        { id: 'a1', status: 'DISPATCHED', autoApproved: true, actualDelta: 50, createdAt: '2026-01-02T00:00:00Z' },
+        { id: 'a2', status: 'DISPATCHED', autoApproved: false, actualDelta: -10, createdAt: '2026-01-03T00:00:00Z' },
       ],
     });
     render(<BudgetRebalancerPage />);

@@ -14,6 +14,7 @@ import { POST as sync } from '@/app/api/v1/sync/route';
 import { GET as kpis } from '@/app/api/v1/dashboard/kpis/route';
 import { GET as trends } from '@/app/api/v1/dashboard/roas-trends/route';
 import { GET as summary } from '@/app/api/v1/dashboard/platform-summary/route';
+import { GET as allCampaigns } from '@/app/api/v1/dashboard/campaigns/route';
 import { GET as top } from '@/app/api/v1/dashboard/campaigns/top/route';
 import { GET as bottom } from '@/app/api/v1/dashboard/campaigns/bottom/route';
 import { GET as insight } from '@/app/api/v1/dashboard/insight/route';
@@ -166,6 +167,12 @@ describe('sync + dashboard', () => {
 
     const s = await call(summary, { token: user.token });
     expect(s.body).toHaveLength(3);
+
+    const all = await call(allCampaigns, { token: user.token, query: 'period=7d' });
+    expect(all.status).toBe(200);
+    expect(all.body).toHaveLength(3);
+    expect(all.body[0]).toMatchObject({ name: expect.any(String), status: 'active', platform: expect.any(String) });
+    expect(all.body.map((c: { roas: number }) => c.roas).sort((a: number, b: number) => b - a)).toEqual([4, 3.5, 1.1]);
 
     const tp = await call(top, { token: user.token, query: 'limit=2' });
     expect(tp.body.map((c: { roas: number }) => c.roas)).toEqual([4, 3.5]);

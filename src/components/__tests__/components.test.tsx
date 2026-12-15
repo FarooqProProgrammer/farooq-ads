@@ -71,6 +71,19 @@ describe('CampaignTable', () => {
     expect(screen.getByText('2.00x')).toHaveClass('text-muted-foreground');
     expect(screen.getByText('0.50x')).toHaveClass('text-signal');
   });
+
+  it('shows status when requested', () => {
+    render(
+      <CampaignTable
+        title="All"
+        showStatus
+        campaigns={[
+          { id: '1', name: 'Camp', platform: 'meta', investment: 1, revenue: 2, roas: 2, status: 'active' },
+        ]}
+      />,
+    );
+    expect(screen.getByText('Active')).toBeInTheDocument();
+  });
 });
 
 describe('PlatformSummary', () => {
