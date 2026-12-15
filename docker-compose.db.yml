@@ -1,0 +1,27 @@
+# OmniAds: local PostgreSQL only (run Next.js on the host with pnpm).
+#
+#   docker compose -f docker-compose.db.yml up -d
+#   docker compose -f docker-compose.db.yml down
+#
+# Uses the same DB_* defaults and postgres_data volume as docker-compose.yml.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: omniads-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-omniads}
+      POSTGRES_USER: ${DB_USERNAME:-omniads}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-omniads_password}
+    ports:
+      - "${DB_PORT:-5434}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-omniads} -d ${DB_DATABASE:-omniads}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
