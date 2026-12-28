@@ -397,6 +397,8 @@ export const invoiceItems = pgTable(
     description: varchar('description', { length: 255 }).notNull(),
     quantity: numeric('quantity', { precision: 12, scale: 2, mode: 'number' }).notNull().default(1),
     unitAmount: money('unit_amount').notNull(),
+    /** Set on a fee charged as a percent of ad spend; unitAmount is then derived from the spend lines. */
+    percent: numeric('percent', { precision: 5, scale: 2, mode: 'number' }),
     /** False for information-only lines (ad spend the client pays the platform directly). */
     billable: boolean('billable').notNull().default(true),
     position: integer('position').notNull().default(0),

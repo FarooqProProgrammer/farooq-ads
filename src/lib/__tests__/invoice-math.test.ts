@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeTotals, deriveStatus } from '@/lib/invoice-math';
+import { applyPercentFees, computeTotals, deriveStatus } from '@/lib/invoice-math';
 import { formatMoney } from '@/lib/utils';
 
 const item = (quantity: number, unitAmount: number, billable = true) => ({ quantity, unitAmount, billable });
@@ -37,5 +37,19 @@ describe('formatMoney', () => {
   it('shows the currency and two decimals', () => {
     expect(formatMoney(1234.5, 'PKR')).toMatch(/PKR\s1,234\.50/);
     expect(formatMoney(5, 'USD')).toBe('$5.00');
+  });
+});
+
+describe('applyPercentFees', () => {
+  it('derives a percent fee from all spend lines, billed or not', () => {
+    const lines = [
+      { kind: 'SPEND', quantity: 1, unitAmount: 1000, billable: false, percent: null },
+      { kind: 'SPEND', quantity: 2, unitAmount: 250, billable: true, percent: null },
+      { kind: 'FEE', quantity: 9, unitAmount: 1, billable: true, percent: 12.5 },
+      { kind: 'OTHER', quantity: 1, unitAmount: 7, billable: true, percent: null },
+    ];
+    const out = applyPercentFees(lines);
+    expect(out[2]).toMatchObject({ quantity: 1, unitAmount: 187.5 });
+    expect(out[3]).toEqual(lines[3]);
   });
 });

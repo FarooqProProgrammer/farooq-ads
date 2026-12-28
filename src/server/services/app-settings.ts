@@ -62,6 +62,12 @@ export async function saveSettings(db: Db, values: Record<string, string | null>
 
 export const isKnownKey = (key: string) => !!findSettingDef(key);
 
+/** Reads any Settings-page key: the value saved in the UI, else the environment variable. */
+export async function getSettingReader(db: Db): Promise<(key: string) => string | null> {
+  const stored = await loadStored(db);
+  return (key) => stored.get(key) ?? (process.env[key] || null);
+}
+
 /** Environment settings overlaid with values saved from the UI (UI wins). */
 export async function getEffectiveSettings(db?: Db): Promise<Settings> {
   const base = getSettings();

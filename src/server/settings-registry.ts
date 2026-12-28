@@ -1,4 +1,4 @@
-export type SettingGroup = 'ai' | 'google' | 'meta' | 'tiktok' | 'whatsapp';
+export type SettingGroup = 'agency' | 'ai' | 'google' | 'meta' | 'tiktok' | 'whatsapp';
 
 export interface SettingDef {
   key: string;
@@ -11,6 +11,7 @@ export interface SettingDef {
 }
 
 export const SETTING_GROUPS: Record<SettingGroup, { title: string; description: string }> = {
+  agency: { title: 'Your agency', description: 'Printed on every invoice you send.' },
   ai: { title: 'AI provider', description: 'Used to generate recommendations. Without a key the app uses mock data.' },
   google: { title: 'Google Ads', description: 'Credentials for your Google Ads account.' },
   meta: { title: 'Meta Ads', description: 'Credentials for Facebook / Instagram ads.' },
@@ -19,6 +20,13 @@ export const SETTING_GROUPS: Record<SettingGroup, { title: string; description: 
 };
 
 export const SETTING_DEFS: readonly SettingDef[] = [
+  { key: 'AGENCY_NAME', label: 'Agency name', group: 'agency', secret: false },
+  { key: 'AGENCY_LOGO_URL', label: 'Logo URL (https)', group: 'agency', secret: false },
+  { key: 'AGENCY_ADDRESS', label: 'Address', group: 'agency', secret: false },
+  { key: 'AGENCY_EMAIL', label: 'Billing email', group: 'agency', secret: false },
+  { key: 'AGENCY_PHONE', label: 'Phone', group: 'agency', secret: false },
+  { key: 'AGENCY_PAYMENT_INSTRUCTIONS', label: 'Payment instructions (bank, account no.)', group: 'agency', secret: false },
+
   { key: 'AI_PROVIDER', label: 'Provider', group: 'ai', secret: false, options: ['anthropic', 'openai'] },
   { key: 'ANTHROPIC_API_KEY', label: 'Anthropic API key', group: 'ai', secret: true },
   { key: 'ANTHROPIC_MODEL', label: 'Anthropic model', group: 'ai', secret: false },

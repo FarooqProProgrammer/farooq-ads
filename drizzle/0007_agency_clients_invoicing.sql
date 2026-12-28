@@ -37,6 +37,7 @@ CREATE TABLE "invoice_items" (
 	"description" varchar(255) NOT NULL,
 	"quantity" numeric(12, 2) DEFAULT 1 NOT NULL,
 	"unit_amount" numeric(14, 2) NOT NULL,
+	"percent" numeric(5, 2),
 	"billable" boolean DEFAULT true NOT NULL,
 	"position" integer DEFAULT 0 NOT NULL
 );

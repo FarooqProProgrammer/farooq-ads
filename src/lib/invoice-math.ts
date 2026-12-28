@@ -38,6 +38,14 @@ export function computeTotals(input: {
   };
 }
 
+/** Sets every percent-of-spend fee line from the current spend lines. */
+export function applyPercentFees<T extends { kind: string; quantity: number; unitAmount: number; percent?: number | null }>(
+  items: T[],
+): T[] {
+  const spend = items.filter((i) => i.kind === 'SPEND').reduce((s, i) => s + cents(lineAmount(i.quantity, i.unitAmount)), 0);
+  return items.map((i) => (i.percent != null ? { ...i, quantity: 1, unitAmount: Math.round((spend * i.percent) / 100) / 100 } : i));
+}
+
 /** `today` and `dueDate` are YYYY-MM-DD; an invoice is overdue only after its due date. */
 export function deriveStatus(
   stored: InvoiceStoredStatus,

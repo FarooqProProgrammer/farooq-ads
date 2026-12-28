@@ -2,6 +2,8 @@ import { z } from 'zod';
 import {
   BILLING_MODES,
   CLIENT_STATUSES,
+  INVOICE_ITEM_KINDS,
+  PAYMENT_METHODS,
   RECOMMENDATION_PRIORITIES,
   RECOMMENDATION_STATUSES,
   TASK_STATUSES,
@@ -109,3 +111,35 @@ export const clientSchema = z.object({
   feePercent: percent.default(0),
 });
 export const assignCampaignsSchema = z.object({ campaignIds: z.array(z.string()).max(1000) });
+
+const realDate = dateOnly.refine((d) => !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d), 'Invalid date');
+
+export const invoiceListQuery = z.object({ clientId: z.string().optional() });
+export const createInvoiceSchema = z.object({ clientId: z.string() });
+export const updateInvoiceSchema = z
+  .object({
+    issueDate: realDate,
+    dueDate: realDate,
+    discount: moneyAmount.default(0),
+    taxPercent: percent.default(0),
+    notes: optionalText(2000),
+    items: z
+      .array(
+        z.object({
+          kind: z.enum(INVOICE_ITEM_KINDS).default('OTHER'),
+          description: z.string().trim().min(1, 'Every line needs a description').max(255),
+          quantity: z.number().min(0.01).max(1_000_000).transform((n) => Math.round(n * 100) / 100),
+          unitAmount: moneyAmount,
+          billable: z.boolean().default(true),
+          percent: percent.nullish().transform((v) => v ?? null),
+        }),
+      )
+      .max(100),
+  })
+  .refine((v) => v.dueDate >= v.issueDate, { path: ['dueDate'], message: 'Due date is before the issue date' });
+export const paymentSchema = z.object({
+  amount: moneyAmount.refine((n) => n > 0, 'Amount must be more than zero'),
+  paidOn: realDate,
+  method: z.enum(PAYMENT_METHODS).default('BANK_TRANSFER'),
+  reference: optionalText(255),
+});

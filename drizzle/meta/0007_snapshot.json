@@ -1,5 +1,5 @@
 {
-  "id": "aa619fea-109b-452f-a114-89da5d08a38d",
+  "id": "0b53389e-30aa-44b8-9d90-f0a17983d8f9",
   "prevId": "83ed9912-e109-4872-9720-f6dcdd07d56b",
   "version": "7",
   "dialect": "postgresql",
@@ -1157,6 +1157,12 @@
           "type": "numeric(14, 2)",
           "primaryKey": false,
           "notNull": true
+        },
+        "percent": {
+          "name": "percent",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
         },
         "billable": {
           "name": "billable",
