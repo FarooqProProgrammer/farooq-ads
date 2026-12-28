@@ -42,3 +42,8 @@ export function formatDate(
   const timeZone = /^\d{4}-\d{2}-\d{2}$/.test(value) ? 'UTC' : undefined;
   return new Date(value).toLocaleDateString('en-US', { timeZone, ...options });
 }
+
+/** An amount in the client's own currency (ISO code), to the cent. */
+export function formatMoney(amount: number, currency: string): string {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 2 }).format(amount);
+}
