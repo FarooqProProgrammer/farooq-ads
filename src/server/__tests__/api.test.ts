@@ -57,9 +57,10 @@ describe('auth', () => {
   const creds = (email: string, password = 'password123') => ({ method: 'POST', body: { email, password } });
 
   it('registers (httpOnly session cookie), rejects duplicates and bad input, never leaks the hash', async () => {
+    process.env.ADMIN_EMAILS = 'alice@omniads.io,b@omniads.io';
     const res = await call(register, creds('Alice@Omniads.io'));
     expect(res.status).toBe(201);
-    expect(res.body.user).toMatchObject({ email: 'alice@omniads.io', role: 'USER' });
+    expect(res.body.user).toMatchObject({ email: 'alice@omniads.io', role: 'ADMIN' });
     expect(JSON.stringify(res.body)).not.toContain('passwordHash');
     expect(res.setCookie).toMatch(/HttpOnly/i);
     expect(res.setCookie).toMatch(/SameSite=lax/i);
@@ -74,8 +75,17 @@ describe('auth', () => {
     expect((await call(register, creds('b@omniads.io', 'short'))).status).toBe(422);
   });
 
+  it('refuses registration for anyone not listed in ADMIN_EMAILS', async () => {
+    const stranger = await call(register, creds('stranger@example.com'));
+    expect(stranger.status).toBe(403);
+    expect(stranger.session).toBeNull();
+    process.env.ADMIN_EMAILS = 'boss@omniads.io';
+    expect((await call(register, creds('stranger@example.com'))).status).toBe(403);
+    expect(await (await getDb()).select().from(users)).toHaveLength(0);
+  });
+
   it('logs in with the right password only, with one generic error', async () => {
-    await call(register, creds('carol@omniads.io'));
+    await signUp('carol@omniads.io');
     const ok = await call(login, creds('CAROL@omniads.io'));
     expect(ok.status).toBe(200);
     expect(ok.session).toBeTruthy();
@@ -111,9 +121,9 @@ describe('auth', () => {
     expect((await call(me, { token: plain.token })).body.role).toBe('USER');
     const boss = await signUp('boss@omniads.io', 'ADMIN');
     expect((await call(me, { token: boss.token })).body.role).toBe('ADMIN');
-    // The role cannot be requested through the payload.
+    // Registering cannot be talked into an account through the payload.
     const sneaky = await call(register, { method: 'POST', body: { email: 'sneaky@omniads.io', password: 'password123', role: 'ADMIN' } });
-    expect(sneaky.body.user.role).toBe('USER');
+    expect(sneaky.status).toBe(403);
   });
 
   it('rejects expired, foreign-signed and orphaned tokens', async () => {

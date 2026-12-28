@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server';
 import { sql } from 'drizzle-orm';
 import { getDb } from '@/server/db';
-import { clearLoginFailures, SESSION_COOKIE } from '@/server/auth';
+import { clearLoginFailures, createSessionToken, hashPassword, SESSION_COOKIE } from '@/server/auth';
+import { users } from '@/server/db/schema';
 
 // `never` for ctx so handlers with any specific params shape are assignable.
 type Handler = (req: NextRequest, ctx: never) => Promise<Response> | Response;
@@ -50,10 +51,21 @@ export async function resetDb() {
   `);
 }
 
-/** Registers an account through the real endpoint; `token` is the session cookie value. */
+/**
+ * Creates an account; `token` is the session cookie value. Only ADMIN_EMAILS can register, so an
+ * ADMIN goes through the real endpoint and a USER is inserted directly.
+ */
 export async function signUp(email: string, role: 'USER' | 'ADMIN' = 'USER') {
+  if (role === 'USER') {
+    const db = await getDb();
+    const [row] = await db
+      .insert(users)
+      .values({ email, passwordHash: await hashPassword('password123') })
+      .returning();
+    return { token: await createSessionToken({ userId: row.id, email, role }), id: row.id };
+  }
   const { POST } = await import('@/app/api/v1/auth/register/route');
-  if (role === 'ADMIN') process.env.ADMIN_EMAILS = [process.env.ADMIN_EMAILS, email].filter(Boolean).join(',');
+  process.env.ADMIN_EMAILS = [process.env.ADMIN_EMAILS, email].filter(Boolean).join(',');
   const res = await call(POST, { method: 'POST', body: { email, password: 'password123' } });
   if (res.status !== 201) throw new Error(`signUp failed: ${res.status} ${JSON.stringify(res.body)}`);
   return { token: res.session as string, id: res.body.user.userId as string };
