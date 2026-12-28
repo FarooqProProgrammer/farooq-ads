@@ -987,3 +987,7 @@ updated
 **Built with ❤️ using NestJS, React, TypeORM, and AI**
 
 *OmniAds - The future of advertising intelligence is here.*
+
+## License
+
+[MIT](LICENSE)
