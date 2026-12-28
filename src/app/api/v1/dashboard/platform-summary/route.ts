@@ -5,8 +5,8 @@ import { periodQuery } from '@/server/validation';
 export const dynamic = 'force-dynamic';
 
 export const GET = route(async ({ req, db }) => {
-  const { period } = parseQuery(req, periodQuery);
-  const rows = await campaignsInPeriod(db, period);
+  const { period, clientId } = parseQuery(req, periodQuery);
+  const rows = await campaignsInPeriod(db, period, clientId);
   return json(
     PLATFORMS.map((platform) => {
       const p = rows.filter((c) => c.platform === platform);

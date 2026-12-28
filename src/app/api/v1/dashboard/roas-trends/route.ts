@@ -5,8 +5,8 @@ import { roasTrendQuery } from '@/server/validation';
 export const dynamic = 'force-dynamic';
 
 export const GET = route(async ({ req, db }) => {
-  const { period } = parseQuery(req, roasTrendQuery);
-  const rows = await campaignsInPeriod(db, period);
+  const { period, clientId } = parseQuery(req, roasTrendQuery);
+  const rows = await campaignsInPeriod(db, period, clientId);
   const days = daysInPeriod(period);
   const end = Date.now();
 

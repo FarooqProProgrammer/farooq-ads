@@ -46,7 +46,8 @@ export async function resetDb() {
   await db.execute(sql`
     TRUNCATE users, campaigns, products, sales, recommendations, recommendation_activities,
       automation_playbooks, tasks, ai_analyses, ai_analysis_outcomes, ai_analysis_feedback,
-      ai_request_logs, feature_records, app_settings, budget_recommendations, budget_adjustments
+      ai_request_logs, feature_records, app_settings, budget_recommendations, budget_adjustments,
+      clients, invoices, invoice_items, payments, invoice_counters
       RESTART IDENTITY CASCADE
   `);
 }

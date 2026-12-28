@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {
+  BILLING_MODES,
+  CLIENT_STATUSES,
   RECOMMENDATION_PRIORITIES,
   RECOMMENDATION_STATUSES,
   TASK_STATUSES,
@@ -13,10 +15,11 @@ export const registerSchema = z.object({
 });
 export const loginSchema = z.object({ email: z.email(), password: z.string().min(1).max(128) });
 
-export const periodQuery = z.object({ period: z.string().default('7d') });
-export const roasTrendQuery = z.object({ period: z.string().default('30d') });
+export const periodQuery = z.object({ period: z.string().default('7d'), clientId: z.string().optional() });
+export const roasTrendQuery = z.object({ period: z.string().default('30d'), clientId: z.string().optional() });
 export const topBottomQuery = z.object({
   period: z.string().default('7d'),
+  clientId: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(50).default(5),
 });
 
@@ -75,3 +78,34 @@ export const featureUpdateSchema = z.object({
 export const updateSettingsBody = z.object({
   values: z.record(z.string(), z.string().max(4096).nullable()),
 });
+
+/** A non-negative amount that fits numeric(14,2). */
+export const moneyAmount = z
+  .number()
+  .min(0)
+  .max(999_999_999_999)
+  .transform((n) => Math.round(n * 100) / 100);
+export const percent = z.number().min(0).max(100);
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((v) => v || null);
+const CURRENCIES = new Set(Intl.supportedValuesOf('currency'));
+
+export const clientSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(255),
+  company: optionalText(255),
+  phone: optionalText(50),
+  email: optionalText(255),
+  address: optionalText(1000),
+  currency: z.string().refine((c) => CURRENCIES.has(c), 'Unknown currency code'),
+  monthlyBudget: moneyAmount.nullish().transform((v) => v ?? null),
+  status: z.enum(CLIENT_STATUSES).default('ACTIVE'),
+  billingMode: z.enum(BILLING_MODES).default('AGENCY_PAYS'),
+  feeFixed: moneyAmount.default(0),
+  feePercent: percent.default(0),
+});
+export const assignCampaignsSchema = z.object({ campaignIds: z.array(z.string()).max(1000) });

@@ -5,6 +5,7 @@ import {
   index,
   integer,
   json,
+  numeric,
   pgEnum,
   pgTable,
   text,
@@ -35,6 +36,17 @@ export const TASK_STATUSES = ['TODO', 'IN_PROGRESS', 'DONE', 'CANCELLED'] as con
 export const BUDGET_RECOMMENDATION_STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'] as const;
 export const BUDGET_ADJUSTMENT_STATUSES = ['PENDING', 'QUEUED', 'DISPATCHED', 'FAILED'] as const;
 
+export const CLIENT_STATUSES = ['ACTIVE', 'PAUSED'] as const;
+export const BILLING_MODES = ['AGENCY_PAYS', 'CLIENT_PAYS'] as const;
+export const INVOICE_STATUSES = ['DRAFT', 'SENT', 'VOID'] as const;
+export const INVOICE_ITEM_KINDS = ['SPEND', 'FEE', 'OTHER'] as const;
+export const PAYMENT_METHODS = ['BANK_TRANSFER', 'CASH', 'CARD', 'CHEQUE', 'OTHER'] as const;
+
+export type ClientStatus = (typeof CLIENT_STATUSES)[number];
+export type BillingMode = (typeof BILLING_MODES)[number];
+export type InvoiceItemKind = (typeof INVOICE_ITEM_KINDS)[number];
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
 export type UserRole = (typeof USER_ROLES)[number];
 export type RecommendationType = (typeof RECOMMENDATION_TYPES)[number];
 export type RecommendationStatus = (typeof RECOMMENDATION_STATUSES)[number];
@@ -43,6 +55,12 @@ export type TaskType = (typeof TASK_TYPES)[number];
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 export type BudgetRecommendationStatus = (typeof BUDGET_RECOMMENDATION_STATUSES)[number];
 export type BudgetAdjustmentStatus = (typeof BUDGET_ADJUSTMENT_STATUSES)[number];
+
+export const clientStatusEnum = pgEnum('client_status', CLIENT_STATUSES);
+export const billingModeEnum = pgEnum('billing_mode', BILLING_MODES);
+export const invoiceStatusEnum = pgEnum('invoice_status', INVOICE_STATUSES);
+export const invoiceItemKindEnum = pgEnum('invoice_item_kind', INVOICE_ITEM_KINDS);
+export const paymentMethodEnum = pgEnum('payment_method', PAYMENT_METHODS);
 
 export const userRoleEnum = pgEnum('user_role', USER_ROLES);
 export const recommendationTypeEnum = pgEnum('recommendation_type', RECOMMENDATION_TYPES);
@@ -66,6 +84,7 @@ const updatedAt = () =>
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date());
+const money = (name: string) => numeric(name, { precision: 14, scale: 2, mode: 'number' });
 
 export const users = pgTable('users', {
   id: id(),
@@ -75,7 +94,25 @@ export const users = pgTable('users', {
   createdAt: createdAt(),
 });
 
+export const clients = pgTable('clients', {
+  id: id(),
+  name: varchar('name', { length: 255 }).notNull(),
+  company: varchar('company', { length: 255 }),
+  phone: varchar('phone', { length: 50 }),
+  email: varchar('email', { length: 255 }),
+  address: text('address'),
+  currency: varchar('currency', { length: 3 }).notNull(),
+  monthlyBudget: money('monthly_budget'),
+  status: clientStatusEnum('status').notNull().default('ACTIVE'),
+  billingMode: billingModeEnum('billing_mode').notNull().default('AGENCY_PAYS'),
+  feeFixed: money('fee_fixed').notNull().default(0),
+  feePercent: numeric('fee_percent', { precision: 5, scale: 2, mode: 'number' }).notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 export const campaigns = pgTable('campaigns', {
+  clientId: varchar('client_id', { length: 36 }).references(() => clients.id),
   id: id(),
   platform: varchar('platform', { length: 50 }).notNull(),
   name: varchar('name', { length: 255 }).notNull(),
@@ -313,3 +350,78 @@ export const budgetAdjustments = pgTable(
     index('budget_adjustments_recommendation_idx').on(t.recommendationId),
   ],
 );
+
+/** Who an invoice is addressed to or from, copied onto it so later edits don't rewrite history. */
+export interface Party {
+  name: string;
+  company?: string | null;
+  address?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  logoUrl?: string | null;
+  paymentInstructions?: string | null;
+}
+
+export const invoices = pgTable(
+  'invoices',
+  {
+    id: id(),
+    number: varchar('number', { length: 20 }).notNull().unique(),
+    clientId: varchar('client_id', { length: 36 })
+      .notNull()
+      .references(() => clients.id),
+    currency: varchar('currency', { length: 3 }).notNull(),
+    status: invoiceStatusEnum('status').notNull().default('DRAFT'),
+    issueDate: date('issue_date', { mode: 'string' }).notNull(),
+    dueDate: date('due_date', { mode: 'string' }).notNull(),
+    discount: money('discount').notNull().default(0),
+    taxPercent: numeric('tax_percent', { precision: 5, scale: 2, mode: 'number' }).notNull().default(0),
+    notes: text('notes'),
+    billTo: json('bill_to').$type<Party>().notNull(),
+    /** Agency details, frozen when the invoice is sent. */
+    agency: json('agency').$type<Party>(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('invoices_client_idx').on(t.clientId)],
+);
+
+export const invoiceItems = pgTable(
+  'invoice_items',
+  {
+    id: id(),
+    invoiceId: varchar('invoice_id', { length: 36 })
+      .notNull()
+      .references(() => invoices.id),
+    kind: invoiceItemKindEnum('kind').notNull().default('OTHER'),
+    description: varchar('description', { length: 255 }).notNull(),
+    quantity: numeric('quantity', { precision: 12, scale: 2, mode: 'number' }).notNull().default(1),
+    unitAmount: money('unit_amount').notNull(),
+    /** False for information-only lines (ad spend the client pays the platform directly). */
+    billable: boolean('billable').notNull().default(true),
+    position: integer('position').notNull().default(0),
+  },
+  (t) => [index('invoice_items_invoice_idx').on(t.invoiceId)],
+);
+
+export const payments = pgTable(
+  'payments',
+  {
+    id: id(),
+    invoiceId: varchar('invoice_id', { length: 36 })
+      .notNull()
+      .references(() => invoices.id),
+    amount: money('amount').notNull(),
+    paidOn: date('paid_on', { mode: 'string' }).notNull(),
+    method: paymentMethodEnum('method').notNull().default('BANK_TRANSFER'),
+    reference: varchar('reference', { length: 255 }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('payments_invoice_idx').on(t.invoiceId)],
+);
+
+/** Last invoice number issued per year; only ever counts up, so numbers are never reused. */
+export const invoiceCounters = pgTable('invoice_counters', {
+  year: integer('year').primaryKey(),
+  last: integer('last').notNull(),
+});

@@ -5,8 +5,8 @@ import { periodQuery } from '@/server/validation';
 export const dynamic = 'force-dynamic';
 
 export const GET = route(async ({ req, db }) => {
-  const { period } = parseQuery(req, periodQuery);
-  const rows = await campaignsInPeriod(db, period);
+  const { period, clientId } = parseQuery(req, periodQuery);
+  const rows = await campaignsInPeriod(db, period, clientId);
   const totalInvestment = rows.reduce((s, c) => s + c.investment, 0);
   const totalRevenue = rows.reduce((s, c) => s + c.revenue, 0);
   return json({

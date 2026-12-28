@@ -1,4 +1,4 @@
-import { and, asc, desc, gte, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lte } from 'drizzle-orm';
 import type { Db } from '@/server/db';
 import { campaigns } from '@/server/db/schema';
 
@@ -16,15 +16,19 @@ export function parsePeriod(period: string): { start: Date; end: Date } {
   return { start, end };
 }
 
-const inPeriod = (period: string) => {
+const inPeriod = (period: string, clientId?: string) => {
   const { start, end } = parsePeriod(period);
-  return and(gte(campaigns.date, start), lte(campaigns.date, end));
+  return and(
+    gte(campaigns.date, start),
+    lte(campaigns.date, end),
+    clientId ? eq(campaigns.clientId, clientId) : undefined,
+  );
 };
 
-export const campaignsInPeriod = (db: Db, period: string) =>
-  db.select().from(campaigns).where(inPeriod(period));
+export const campaignsInPeriod = (db: Db, period: string, clientId?: string) =>
+  db.select().from(campaigns).where(inPeriod(period, clientId));
 
-function serializeCampaignRow(c: typeof campaigns.$inferSelect) {
+export function serializeCampaignRow(c: typeof campaigns.$inferSelect) {
   return {
     id: c.id,
     name: c.name,
@@ -36,20 +40,26 @@ function serializeCampaignRow(c: typeof campaigns.$inferSelect) {
   };
 }
 
-export async function listAllCampaigns(db: Db, period: string) {
+export async function listAllCampaigns(db: Db, period: string, clientId?: string) {
   const rows = await db
     .select()
     .from(campaigns)
-    .where(inPeriod(period))
+    .where(inPeriod(period, clientId))
     .orderBy(desc(campaigns.roas), asc(campaigns.name));
   return rows.map(serializeCampaignRow);
 }
 
-export async function rankedCampaigns(db: Db, period: string, limit: number, dir: 'top' | 'bottom') {
+export async function rankedCampaigns(
+  db: Db,
+  period: string,
+  limit: number,
+  dir: 'top' | 'bottom',
+  clientId?: string,
+) {
   const rows = await db
     .select()
     .from(campaigns)
-    .where(inPeriod(period))
+    .where(inPeriod(period, clientId))
     .orderBy(dir === 'top' ? desc(campaigns.roas) : asc(campaigns.roas))
     .limit(limit);
   return rows.map((c) => {
