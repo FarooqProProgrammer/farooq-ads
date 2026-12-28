@@ -28,3 +28,6 @@ Radius 6px, hairline borders, no shadows except overlays. Cards `p-5`, gaps `gap
 - Secondary: #e3ece6
 - Accent: #b4501c
 - Border: #d9d4c6
+
+## Data on screen
+Never print a stored value raw: use `formatLabel` / `platformName` / `formatDate` (English) / `formatCurrency` from `src/lib/utils.ts`. Tables must show every column on a 390px screen (restack below `md`).

@@ -9,6 +9,8 @@
 > pnpm test:coverage              # lint: pnpm lint, types: pnpm typecheck
 > ```
 
+> **Design:** the "Ledger" UI system is described in `.tastemaker/style-lock.md`; works on desktop and phone.
+
 # OmniAds - AI-Powered Advertising Intelligence Platform
 
 OmniAds is an end-to-end full-stack application that provides unified advertising intelligence across multiple platforms (Meta, Google, TikTok) with AI-powered recommendations to maximize ROAS. Built with cutting-edge features inspired by 2025 industry leaders.

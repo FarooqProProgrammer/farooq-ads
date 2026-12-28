@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import apiClient from '@/lib/api-client';
+import { formatCurrency, formatDate, formatLabel, platformName } from '@/lib/utils';
 import { useCurrentUser } from '@/lib/use-current-user';
 
 interface BudgetRecommendation {
@@ -101,16 +102,16 @@ export default function BudgetRebalancerPage() {
                     <div className="min-w-0 space-y-2">
                       <div className="flex items-center gap-2">
                         <Badge variant="secondary" className="rounded-sm">
-                          {rec.platform}
+                          {platformName(rec.platform)}
                         </Badge>
                         <Badge variant="outline" className="rounded-sm">
-                          {rec.status}
+                          {formatLabel(rec.status)}
                         </Badge>
                       </div>
                       <p className="max-w-[64ch] text-sm">{rec.rationale}</p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="display num text-3xl font-medium leading-none">${Math.abs(rec.suggestedDelta)}</p>
+                      <p className="display num text-3xl font-medium leading-none">{formatCurrency(Math.abs(rec.suggestedDelta))}</p>
                       <p
                         className={
                           rec.suggestedDelta > 0
@@ -146,7 +147,7 @@ export default function BudgetRebalancerPage() {
             <div key={adj.id} className="flex items-center justify-between gap-4 px-5 py-3">
               <div className="flex items-center gap-3">
                 <Badge variant="secondary" className="rounded-sm">
-                  {adj.status}
+                  {formatLabel(adj.status)}
                 </Badge>
                 <span className="text-sm text-muted-foreground">
                   {adj.autoApproved ? 'Auto-approved' : 'Manual approval'}
@@ -154,9 +155,10 @@ export default function BudgetRebalancerPage() {
               </div>
               <div className="num text-right">
                 <p className="font-semibold">
-                  {adj.actualDelta >= 0 ? '+' : '−'}${Math.abs(adj.actualDelta)}
+                  {adj.actualDelta >= 0 ? '+' : '−'}
+                  {formatCurrency(Math.abs(adj.actualDelta))}
                 </p>
-                <p className="text-xs text-muted-foreground">{new Date(adj.createdAt).toLocaleDateString()}</p>
+                <p className="text-xs text-muted-foreground">{formatDate(adj.createdAt)}</p>
               </div>
             </div>
           ))}

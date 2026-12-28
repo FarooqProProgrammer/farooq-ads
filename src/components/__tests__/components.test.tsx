@@ -176,3 +176,17 @@ describe('layout', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });
+
+describe('CampaignTable on small screens', () => {
+  it('labels each figure so the stacked layout stays readable', () => {
+    render(
+      <CampaignTable
+        title="All"
+        campaigns={[{ id: '1', name: 'Camp', platform: 'meta', investment: 1, revenue: 2, roas: 2 }]}
+      />,
+    );
+    for (const label of ['Investment', 'Revenue', 'ROAS']) {
+      expect(document.querySelector(`td[data-label="${label}"]`)).not.toBeNull();
+    }
+  });
+});

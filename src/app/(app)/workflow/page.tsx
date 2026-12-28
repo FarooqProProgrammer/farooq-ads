@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import apiClient from '@/lib/api-client';
+import { formatLabel } from '@/lib/utils';
 import type { TaskStatus, WorkflowAnalytics, WorkflowTask } from '@/lib/types';
 
 export default function WorkflowPage() {
@@ -83,8 +84,8 @@ export default function WorkflowPage() {
                 <Card className="flex flex-wrap items-start justify-between gap-4 p-5">
                   <div className="min-w-0 space-y-2">
                     <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className="rounded-sm">{task.type}</Badge>
-                      <Badge variant="outline" className="rounded-sm">{task.status}</Badge>
+                      <Badge variant="secondary" className="rounded-sm">{formatLabel(task.type)}</Badge>
+                      <Badge variant="outline" className="rounded-sm">{formatLabel(task.status)}</Badge>
                     </div>
                     <h3 className="font-semibold">{task.title}</h3>
                     {task.description && <p className="max-w-[64ch] text-sm text-muted-foreground">{task.description}</p>}
