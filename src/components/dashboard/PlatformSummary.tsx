@@ -1,7 +1,7 @@
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { RoasValue } from '@/components/common/RoasValue';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, formatMoney } from '@/lib/utils';
 
 interface PlatformData {
   platform: string;
@@ -17,7 +17,8 @@ const platformNames: Record<string, string> = {
   tiktok: 'TikTok Ads',
 };
 
-export function PlatformSummary({ data }: { data: PlatformData[] }) {
+export function PlatformSummary({ data, currency }: { data: PlatformData[]; currency?: string }) {
+  const money = (n: number) => (currency ? formatMoney(n, currency) : formatCurrency(n));
   const maxRoas = Math.max(...data.map((p) => p.roas), 5);
 
   return (
@@ -35,11 +36,11 @@ export function PlatformSummary({ data }: { data: PlatformData[] }) {
             <dl className="grid grid-cols-3 gap-2 text-sm">
               <div>
                 <dt className="eyebrow">Investment</dt>
-                <dd className="num mt-0.5 font-semibold">{formatCurrency(platform.investment)}</dd>
+                <dd className="num mt-0.5 font-semibold">{money(platform.investment)}</dd>
               </div>
               <div>
                 <dt className="eyebrow">Revenue</dt>
-                <dd className="num mt-0.5 font-semibold">{formatCurrency(platform.revenue)}</dd>
+                <dd className="num mt-0.5 font-semibold">{money(platform.revenue)}</dd>
               </div>
               <div>
                 <dt className="eyebrow">ROAS</dt>

@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BellRing,
+  FileText,
+  Users,
   Lightbulb,
   LayoutDashboard,
   Megaphone,
@@ -26,6 +28,8 @@ interface SidebarProps {
 export const navItems = [
   { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, group: 'Overview' },
   { title: 'Campaigns', href: '/campaigns', icon: Megaphone, group: 'Overview' },
+  { title: 'Clients', href: '/clients', icon: Users, group: 'Agency' },
+  { title: 'Invoices', href: '/invoices', icon: FileText, group: 'Agency' },
   { title: 'Action Items', href: '/recommendations', icon: Target, group: 'Act' },
   { title: 'Opportunities', href: '/opportunities', icon: Lightbulb, group: 'Act' },
   { title: 'Workflow', href: '/workflow', icon: Workflow, group: 'Act' },
@@ -77,7 +81,7 @@ export function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   return (
     <>
       {/* Desktop: static sidebar */}
-      <aside className="hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r bg-card md:flex">
+      <aside className="hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r bg-card md:flex print:hidden">
         <div className="flex h-16 items-center border-b px-6">
           <Logo />
         </div>

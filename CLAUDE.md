@@ -268,3 +268,9 @@ docker compose ps  # Check health
 
 ## UI conventions
 The design system is `.tastemaker/style-lock.md`. Never print stored values raw: format them with the helpers in `src/lib/utils.ts`.
+
+## Agency data
+- Money columns are `numeric`; do invoice maths only through `src/lib/invoice-math.ts` (integer cents). Show client money with `formatMoney(amount, currency)`.
+- Sent invoices are immutable and invoices are never deleted.
+- Only `ADMIN_EMAILS` can register. Tests create non-admins with `signUp(email)`, which inserts directly.
+- `drizzle/meta` has no snapshot for 0006; if `pnpm db:generate` repeats its `budget_*` statements, delete them from the new SQL.

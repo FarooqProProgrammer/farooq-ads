@@ -4,10 +4,20 @@
 > pnpm install
 > cp .env.example .env            # set DATABASE_URL (Neon) or DB_*, AUTH_SECRET, ADMIN_EMAILS
 > pnpm db:migrate                 # optional: migrations also auto-apply on first request
-> pnpm db:seed                   # optional sample data; then register at /register
+> pnpm db:seed                   # optional sample data; then register at /register with an ADMIN_EMAILS address
 > pnpm dev                        # http://localhost:3000
 > pnpm test:coverage              # lint: pnpm lint, types: pnpm typecheck
 > ```
+
+## Agency: clients and invoicing
+
+- **Clients** (`/clients`): contact details, currency, monthly budget, fee terms (fixed, percent of ad spend, or both), and whether the agency or the client pays the ad platforms. Assign campaigns to a client and filter the dashboard by client.
+- **Invoices** (`/invoices`): new drafts are filled from the client's campaigns and fee terms. Numbered `INV-YYYY-0001`; edit while a draft, then mark as sent, record payments, or void. "Print or save PDF" uses the browser's print view. Nothing is emailed or charged.
+- **Your agency details** on invoices come from **Settings → Your agency**.
+- **Registration is closed**: only emails in `ADMIN_EMAILS` can create an account. Set it before first use, and register those addresses right away (emails are not verified).
+- **Limit:** campaigns hold a running total of spend, not a daily history. Check the spend lines of each new invoice, or a second invoice will repeat spend already billed.
+
+API: `/api/v1/clients`, `/api/v1/clients/:id`, `/api/v1/clients/:id/campaigns`, `/api/v1/invoices`, `/api/v1/invoices/:id` (plus `/send`, `/void`, `/payments`).
 
 > **Design:** the "Ledger" UI system is described in `.tastemaker/style-lock.md`; works on desktop and phone.
 

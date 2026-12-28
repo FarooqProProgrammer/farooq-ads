@@ -1,7 +1,7 @@
 # Design: Agency clients and invoicing (phase 1)
 
 **Date:** 2026-12-28
-**Status:** Draft, waiting for approval
+**Status:** Approved and built
 
 ## Intent
 

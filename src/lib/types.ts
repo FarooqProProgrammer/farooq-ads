@@ -92,3 +92,73 @@ export interface WorkflowAnalytics {
   totalTasks: number;
   tasksByStatus: Record<string, number>;
 }
+
+export interface Client {
+  id: string;
+  name: string;
+  company: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  currency: string;
+  monthlyBudget: number | null;
+  status: 'ACTIVE' | 'PAUSED';
+  billingMode: 'AGENCY_PAYS' | 'CLIENT_PAYS';
+  feeFixed: number;
+  feePercent: number;
+}
+
+export interface ClientDetail extends Client {
+  campaigns: CampaignListItem[];
+  spent: number;
+  revenue: number;
+}
+
+export interface InvoiceParty {
+  name: string;
+  company?: string | null;
+  address?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  logoUrl?: string | null;
+  paymentInstructions?: string | null;
+}
+
+export interface InvoiceItem {
+  id?: string;
+  kind: 'SPEND' | 'FEE' | 'OTHER';
+  description: string;
+  quantity: number;
+  unitAmount: number;
+  billable: boolean;
+  percent: number | null;
+}
+
+export interface InvoicePayment {
+  id: string;
+  amount: number;
+  paidOn: string;
+  method: string;
+  reference: string | null;
+}
+
+export interface Invoice {
+  id: string;
+  number: string;
+  clientId: string;
+  currency: string;
+  status: 'DRAFT' | 'SENT' | 'VOID' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE';
+  issueDate: string;
+  dueDate: string;
+  discount: number;
+  taxPercent: number;
+  notes: string | null;
+  billTo: InvoiceParty;
+  totals: { subtotal: number; discount: number; tax: number; total: number; paid: number; balance: number };
+}
+
+export interface InvoiceDetail extends Invoice {
+  agency: InvoiceParty;
+  items: InvoiceItem[];
+  payments: InvoicePayment[];
+}

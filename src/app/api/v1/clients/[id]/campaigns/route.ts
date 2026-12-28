@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { campaigns } from '@/server/db/schema';
 import { json, notFound, parseBody, route } from '@/server/http';
 import { clientDetail, findClient } from '@/server/services/clients';
@@ -7,6 +7,17 @@ import { assignCampaignsSchema } from '@/server/validation';
 export const dynamic = 'force-dynamic';
 
 type P = { id: string };
+
+/** Every campaign with its current owner, for the assignment picker. */
+export const GET = route<P>(async ({ db, params }) => {
+  await findClient(db, params.id);
+  return json(
+    await db
+      .select({ id: campaigns.id, name: campaigns.name, platform: campaigns.platform, clientId: campaigns.clientId })
+      .from(campaigns)
+      .orderBy(asc(campaigns.name)),
+  );
+});
 
 /** Replaces the client's campaigns with exactly `campaignIds`. */
 export const PUT = route<P>(async ({ req, db, params }) => {

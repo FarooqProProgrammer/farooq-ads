@@ -1,7 +1,7 @@
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { RoasValue } from '@/components/common/RoasValue';
-import { cn, formatCurrency, formatLabel, platformName } from '@/lib/utils';
+import { cn, formatCurrency, formatLabel, formatMoney, platformName } from '@/lib/utils';
 
 interface Campaign {
   id: string;
@@ -17,13 +17,16 @@ interface CampaignTableProps {
   title: string;
   campaigns: Campaign[];
   showStatus?: boolean;
+  /** Show money in this currency (a single client's view). */
+  currency?: string;
 }
 
 /** Phone layout of a figure cell: left aligned, with its column name above. */
 const stackedFigure =
   'max-md:p-0 max-md:pt-3 max-md:text-left max-md:before:block max-md:before:text-xs max-md:before:font-normal max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]';
 
-export function CampaignTable({ title, campaigns, showStatus = false }: CampaignTableProps) {
+export function CampaignTable({ title, campaigns, showStatus = false, currency }: CampaignTableProps) {
+  const money = (n: number) => (currency ? formatMoney(n, currency) : formatCurrency(n));
   return (
     <Card className="rise overflow-hidden">
       <CardHeader className="border-b px-5 py-4">
@@ -55,10 +58,10 @@ export function CampaignTable({ title, campaigns, showStatus = false }: Campaign
                 </TableCell>
               ) : null}
               <TableCell data-label="Investment" className={cn('num text-right', stackedFigure)}>
-                {formatCurrency(campaign.investment)}
+                {money(campaign.investment)}
               </TableCell>
               <TableCell data-label="Revenue" className={cn('num text-right', stackedFigure)}>
-                {formatCurrency(campaign.revenue)}
+                {money(campaign.revenue)}
               </TableCell>
               <TableCell data-label="ROAS" className={cn('pr-5 text-right', stackedFigure)}>
                 <RoasValue value={campaign.roas} />

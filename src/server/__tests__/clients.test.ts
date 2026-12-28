@@ -4,7 +4,7 @@ import { getDb } from '@/server/db';
 import { campaigns } from '@/server/db/schema';
 import { GET as list, POST as create } from '@/app/api/v1/clients/route';
 import { GET as detail, PUT as update } from '@/app/api/v1/clients/[id]/route';
-import { PUT as assign } from '@/app/api/v1/clients/[id]/campaigns/route';
+import { GET as picker, PUT as assign } from '@/app/api/v1/clients/[id]/campaigns/route';
 import { GET as kpis } from '@/app/api/v1/dashboard/kpis/route';
 import { GET as allCampaigns } from '@/app/api/v1/dashboard/campaigns/route';
 import { GET as top } from '@/app/api/v1/dashboard/campaigns/top/route';
@@ -62,6 +62,9 @@ describe('clients', () => {
     await call(assign, { method: 'PUT', token, params: { id: first.id }, body: { campaignIds: [a.id, b.id] } });
     // Moving one campaign to another client takes it away from the first.
     await call(assign, { method: 'PUT', token, params: { id: second.id }, body: { campaignIds: [b.id] } });
+
+    const all = await call(picker, { token, params: { id: first.id } });
+    expect(all.body.map((c: { clientId: string }) => c.clientId)).toEqual([first.id, second.id]);
 
     const view = await call(detail, { token, params: { id: first.id } });
     expect(view.body.spent).toBe(100);

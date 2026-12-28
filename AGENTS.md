@@ -15,3 +15,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Agency data
+- Money columns are `numeric`; do invoice maths only through `src/lib/invoice-math.ts` (integer cents). Show client money with `formatMoney(amount, currency)`.
+- Sent invoices are immutable and invoices are never deleted.
+- Only `ADMIN_EMAILS` can register. Tests create non-admins with `signUp(email)`, which inserts directly.
+- `drizzle/meta` has no snapshot for 0006; if `pnpm db:generate` repeats its `budget_*` statements, delete them from the new SQL.

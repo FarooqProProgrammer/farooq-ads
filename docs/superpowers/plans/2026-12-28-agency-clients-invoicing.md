@@ -1,6 +1,6 @@
 # Agency Clients and Invoicing Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Steps use checkbox (`- [x]`) syntax.
 
 **Goal:** Keep each client's campaigns separate and issue invoices that say exactly what a client owes.
 
@@ -32,40 +32,40 @@
 **Files:** `src/app/api/v1/auth/register/route.ts`, `src/test/api-helpers.ts`, `src/server/__tests__/api.test.ts`
 **Produces:** `signUp(email, role)` keeps its signature (USER accounts are inserted directly).
 
-- [ ] Test: an email not in `ADMIN_EMAILS` gets 403 and no user row; a listed one gets 201 ADMIN. Run, see fail.
-- [ ] Implement, update helper and old tests, run, commit.
+- [x] Test: an email not in `ADMIN_EMAILS` gets 403 and no user row; a listed one gets 201 ADMIN. Run, see fail.
+- [x] Implement, update helper and old tests, run, commit.
 
 ### Task 2: Invoice maths
 
 **Files:** create `src/lib/invoice-math.ts`, `src/lib/__tests__/invoice-math.test.ts`; `formatMoney(amount, currency)` in `src/lib/utils.ts`.
 **Produces:** `computeTotals({items, discount, taxPercent, payments}) -> {subtotal, discount, tax, total, paid, balance}`; `deriveStatus(stored, totals, dueDate, today) -> InvoiceDisplayStatus`.
 
-- [ ] Tests: cents rounding, non-billable lines, tax after discount, all six statuses, due today is not overdue. Fail, implement, pass, commit.
+- [x] Tests: cents rounding, non-billable lines, tax after discount, all six statuses, due today is not overdue. Fail, implement, pass, commit.
 
 ### Task 3: Schema and clients API
 
 **Files:** `src/server/db/schema.ts`, new `drizzle/0007_*.sql`, `src/server/validation.ts`, `src/app/api/v1/clients/route.ts`, `clients/[id]/route.ts`, `clients/[id]/campaigns/route.ts`, `src/server/services/dashboard.ts`, dashboard routes, `src/server/__tests__/clients.test.ts`
 **Produces:** tables `clients`, `invoices`, `invoiceItems`, `payments`, `invoiceCounters`, `campaigns.clientId`. `GET/POST /clients`, `GET/PUT /clients/:id` (detail has `campaigns` and `spent`), `PUT /clients/:id/campaigns {campaignIds}`; dashboard GETs accept `?clientId=`.
 
-- [ ] Tests for create/validate/update, assignment (unknown id 404), filter. Fail, implement, generate migration, pass, commit.
+- [x] Tests for create/validate/update, assignment (unknown id 404), filter. Fail, implement, generate migration, pass, commit.
 
 ### Task 4: Invoices and payments API
 
 **Files:** `src/server/services/invoices.ts`, `src/app/api/v1/invoices/route.ts`, `invoices/[id]/route.ts`, `[id]/send`, `[id]/void`, `[id]/payments`, `[id]/payments/[paymentId]`, `src/server/settings-registry.ts` (group `agency`), `src/server/__tests__/invoices.test.ts`
 **Produces:** `GET ?clientId=`, `POST {clientId}` pre-filled draft (spend line, fee lines), `GET/PUT :id` (PUT draft only, 409 otherwise), `POST :id/send|void|payments`, `DELETE :id/payments/:paymentId`. Responses carry `totals`, `status`, `billTo`, `agency`.
 
-- [ ] Tests covering every Review Focus line. Fail, implement, pass, commit.
+- [x] Tests covering every Review Focus line. Fail, implement, pass, commit.
 
 ### Task 5: Screens
 
 **Files:** pages under `src/app/(app)/clients` and `src/app/(app)/invoices` (list and `[id]`), `Sidebar.tsx`, dashboard page client filter, `api-client.ts` (`delete`), `src/app/__tests__/agency-pages.test.tsx`
 
-- [ ] Tests: add a client, create invoice from client page, edit lines, send, record payment, filter dashboard. Fail, implement, pass, commit.
+- [x] Tests: add a client, create invoice from client page, edit lines, send, record payment, filter dashboard. Fail, implement, pass, commit.
 
 ### Task 6: Verify and document
 
 **Files:** `README.md`, `CLAUDE.md`, `AGENTS.md`
 
-- [ ] `pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build`.
-- [ ] Run the app, walk the flow in Playwright at desktop and 390px, check the print view.
-- [ ] Update docs, commit, push.
+- [x] `pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build`.
+- [x] Run the app, walk the flow in Playwright at desktop and 390px, check the print view.
+- [x] Update docs, commit, push.
