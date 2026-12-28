@@ -316,10 +316,10 @@ describe('AnomalyAlertsPage', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Resolve' })[0]);
     expect(h.post).toHaveBeenCalledWith('/api/v1/anomaly-alerts/alerts/a1/resolve', { userId: 'u1', resolutionSummary: 'Resolved via UI' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'ACKNOWLEDGED' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Acknowledged' }));
     expect(await screen.findByText('Alert a2')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
-    await userEvent.click(screen.getByRole('button', { name: 'RESOLVED' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Resolved' }));
     expect(await screen.findByText('Alert a4')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Resolve' })).not.toBeInTheDocument();
   });
@@ -331,7 +331,7 @@ describe('AnomalyAlertsPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Acknowledge' }));
     await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
     await waitFor(() => expect(console.error).toHaveBeenCalledTimes(2));
-    await userEvent.click(screen.getByRole('button', { name: 'RESOLVED' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Resolved' }));
     expect(await screen.findByText('No alerts found')).toBeInTheDocument();
   });
 });

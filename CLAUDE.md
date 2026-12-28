@@ -265,3 +265,6 @@ docker compose ps  # Check health
 **Last Updated:** 2025-11-06
 **Enforcement:** Mandatory via pre-commit hooks
 **Non-Compliance:** Commit will be blocked
+
+## UI conventions
+The design system is `.tastemaker/style-lock.md`. Never print stored values raw: format them with the helpers in `src/lib/utils.ts`.

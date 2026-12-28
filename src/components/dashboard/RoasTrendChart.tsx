@@ -11,6 +11,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
+import { formatDate } from '@/lib/utils';
 
 interface RoasTrendData {
   google: { date: string; roas: number }[];
@@ -45,11 +46,11 @@ export function RoasTrendChart({ data }: RoasTrendChartProps) {
               tick={{ fontSize: 12, fill: '#5c6157' }}
               tickLine={false}
               axisLine={false}
-              tickFormatter={(value: string) => new Date(value).toLocaleDateString('es-AR', { month: 'short', day: 'numeric' })}
+              tickFormatter={(value: string) => formatDate(value, { month: 'short', day: 'numeric' })}
             />
             <YAxis tick={{ fontSize: 12, fill: '#5c6157' }} tickLine={false} axisLine={false} width={36} />
             <Tooltip
-              labelFormatter={(value) => new Date(String(value)).toLocaleDateString('es-AR')}
+              labelFormatter={(value) => formatDate(String(value))}
               formatter={(value) => [`${Number(value).toFixed(2)}x`, '']}
             />
             <Legend iconType="plainline" />

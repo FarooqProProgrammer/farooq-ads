@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import apiClient from '@/lib/api-client';
+import { formatLabel, platformName } from '@/lib/utils';
 import { useCurrentUser } from '@/lib/use-current-user';
 
 interface AnomalyAlert {
@@ -87,7 +88,7 @@ export default function AnomalyAlertsPage() {
             aria-pressed={filter === status}
             onClick={() => setFilter(status)}
           >
-            {status}
+            {formatLabel(status)}
           </Button>
         ))}
       </div>
@@ -105,7 +106,7 @@ export default function AnomalyAlertsPage() {
                       <Badge variant={alert.severity === 'P1' ? 'destructive' : 'secondary'} className="rounded-sm">
                         {alert.severity}
                       </Badge>
-                      <Badge variant="secondary" className="rounded-sm">{alert.platform}</Badge>
+                      <Badge variant="secondary" className="rounded-sm">{platformName(alert.platform)}</Badge>
                       <Badge variant="outline" className="rounded-sm">{alert.metric}</Badge>
                     </div>
                     <h3 className="display text-lg font-medium">{alert.title}</h3>

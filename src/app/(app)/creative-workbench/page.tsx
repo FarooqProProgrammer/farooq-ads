@@ -8,6 +8,7 @@ import { PageLoading } from '@/components/common/PageLoading';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import apiClient from '@/lib/api-client';
+import { formatLabel, platformName } from '@/lib/utils';
 
 interface Creative {
   id: string;
@@ -74,8 +75,8 @@ export default function CreativeWorkbenchPage() {
                   )}
                   <div className="space-y-2 p-4">
                     <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className="rounded-sm">{creative.platform}</Badge>
-                      <Badge variant="outline" className="rounded-sm">{creative.assetType}</Badge>
+                      <Badge variant="secondary" className="rounded-sm">{platformName(creative.platform)}</Badge>
+                      <Badge variant="outline" className="rounded-sm">{formatLabel(creative.assetType)}</Badge>
                     </div>
                     {creative.headline && <p className="text-sm font-semibold">{creative.headline}</p>}
                     {creative.metricsSnapshot && (
@@ -106,7 +107,7 @@ export default function CreativeWorkbenchPage() {
                   <h3 className="font-semibold">{collection.name}</h3>
                   {collection.hypothesis && <p className="mt-1 max-w-[64ch] text-sm text-muted-foreground">{collection.hypothesis}</p>}
                   <div className="mt-3 flex items-center gap-3">
-                    <Badge variant="outline" className="rounded-sm">{collection.status}</Badge>
+                    <Badge variant="outline" className="rounded-sm">{formatLabel(collection.status)}</Badge>
                     {collection.goalMetric && <span className="text-sm text-muted-foreground">Goal: {collection.goalMetric}</span>}
                   </div>
                 </Card>

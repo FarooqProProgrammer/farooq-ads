@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import apiClient from '@/lib/api-client';
-import { cn } from '@/lib/utils';
+import { cn, formatDate, formatLabel } from '@/lib/utils';
 import { useCurrentUser } from '@/lib/use-current-user';
 
 interface WhatsAppSubscription {
@@ -149,8 +149,8 @@ export default function WhatsAppPage() {
                 style={{ '--i': i } as React.CSSProperties}
               >
                 <div className="mb-1 flex items-center gap-2">
-                  <Badge variant="outline" className="rounded-sm">{conv.direction}</Badge>
-                  <span className="num text-xs text-muted-foreground">{new Date(conv.createdAt).toLocaleString()}</span>
+                  <Badge variant="outline" className="rounded-sm">{formatLabel(conv.direction)}</Badge>
+                  <span className="num text-xs text-muted-foreground">{formatDate(conv.createdAt, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
                 </div>
                 <p className="text-sm">{conv.messageText}</p>
                 {conv.aiResponse && (
